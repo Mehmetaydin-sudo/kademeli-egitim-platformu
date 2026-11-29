@@ -19,6 +19,8 @@ namespace KademeliEgitimPlatformu.Services
     {
         private const long MaksPaketBoyutu = 10 * 1024 * 1024; // 10 MB
         private const string AraSinavEtiketi = "AraSinav";
+        private const string SoruHavuzuSurumAnahtari = "soruHavuzuSurumu";
+        private const string GuncelSoruHavuzuSurumu = "2";
 
         private readonly string? _baglantiMetni;
 
@@ -30,9 +32,10 @@ namespace KademeliEgitimPlatformu.Services
             _baglantiMetni = ozelBaglantiDizesi;
             VeritabaniBaglantisi.TablolariHazirla(_baglantiMetni);
 
-            if (varsayilanlariTohumla && (SoruSayisi() == 0 || TumSorulariGetir(ZorlukSeviyesi.Zor).Count == 0))
+            if (varsayilanlariTohumla &&
+                (SoruSayisi() == 0 || TumSorulariGetir(ZorlukSeviyesi.Zor).Count == 0 || !SoruHavuzuSurumuGuncelMi()))
             {
-                VarsayilanSorulariTohumla();
+                VarsayilanSorulariTohumla(mevcutlariGuncelle: false);
             }
         }
 
@@ -833,15 +836,66 @@ namespace KademeliEgitimPlatformu.Services
 
         // ==================== BAŞLANGIÇ SORU TOHUMLAMA ====================
         /// <summary>
-        /// PostgreSQL 'sorular' tablosu boşsa varsayılan 18 soruluk eğitim havuzunu
-        /// (3 genel + her modül için 5 ara sınav sorusu) tek bir transaction ile yükler.
+        /// PostgreSQL 'sorular' tablosuna platformun çekirdek sorularını ve hazır soru havuzunu
+        /// (Görsel Programlama 200 + Veri Tabanları 200 + Siber Güvenlik ve çekirdek sorular)
+        /// tek bir transaction ile aktarır ve meta tablosunda havuz sürümünü günceller.
         /// </summary>
-        public int VarsayilanSorulariTohumla()
+        public int VarsayilanSorulariTohumla(bool mevcutlariGuncelle = false)
         {
-            return SorulariVeritabaninaAktar(VarsayilanSoruHavuzu(), mevcutlariGuncelle: true);
+            int eklenen = SorulariVeritabaninaAktar(VarsayilanSoruHavuzu(), mevcutlariGuncelle);
+            SoruHavuzuSurumunuKaydet();
+            return eklenen;
         }
 
-        public static IReadOnlyList<Soru> VarsayilanSoruHavuzu() => new List<Soru>
+        private bool SoruHavuzuSurumuGuncelMi()
+        {
+            using var baglanti = VeritabaniBaglantisi.Ac(_baglantiMetni);
+            using var komut = new NpgsqlCommand(
+                "SELECT deger FROM meta WHERE anahtar = @anahtar;",
+                baglanti);
+            komut.Parameters.AddWithValue("@anahtar", SoruHavuzuSurumAnahtari);
+
+            object? deger = komut.ExecuteScalar();
+            return string.Equals(deger?.ToString(), GuncelSoruHavuzuSurumu, StringComparison.Ordinal);
+        }
+
+        private void SoruHavuzuSurumunuKaydet()
+        {
+            using var baglanti = VeritabaniBaglantisi.Ac(_baglantiMetni);
+            using var komut = new NpgsqlCommand(@"
+                INSERT INTO meta (anahtar, deger)
+                VALUES (@anahtar, @deger)
+                ON CONFLICT (anahtar) DO UPDATE SET deger = EXCLUDED.deger;",
+                baglanti);
+            komut.Parameters.AddWithValue("@anahtar", SoruHavuzuSurumAnahtari);
+            komut.Parameters.AddWithValue("@deger", GuncelSoruHavuzuSurumu);
+            komut.ExecuteNonQuery();
+        }
+
+        /// <summary>
+        /// Çekirdek kod/kavram soruları ile Görsel Programlama (200) ve Veri Tabanları (200)
+        /// hazır soru havuzlarını mükerrer başlık olmadan birleştirir.
+        /// </summary>
+        public static IReadOnlyList<Soru> VarsayilanSoruHavuzu()
+        {
+            var sonuc = new List<Soru>(430);
+            var gorulenBasliklar = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            void Ekle(IEnumerable<Soru> kaynak)
+            {
+                foreach (Soru soru in kaynak)
+                {
+                    if (gorulenBasliklar.Add(soru.Baslik.Trim()))
+                        sonuc.Add(soru);
+                }
+            }
+
+            Ekle(TemelCekirdekSorular());
+            Ekle(HazirSoruHavuzuServisi.TumHazirSorulariGetir());
+            return sonuc;
+        }
+
+        private static IReadOnlyList<Soru> TemelCekirdekSorular() => new List<Soru>
         {
             new()
             {

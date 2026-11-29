@@ -12,6 +12,10 @@ namespace KademeliEgitimPlatformu
     public partial class Form1
     {
         // ==================== 2. SINAV EKRANI ====================
+        private const int NormalSinavSoruLimiti = 15;
+        private const int AraSinavSoruLimiti = 10;
+        private const int SeviyeGecisSoruLimiti = 10;
+
         private void SinavEkraniniCiz()
         {
             TemaPaleti tema = AktifTema;
@@ -24,18 +28,18 @@ namespace KademeliEgitimPlatformu
             _pnlSinavEkrani.Padding = new Padding(45, 25, 45, 25);
             _pnlSinavEkrani.BackColor = tema.ArkaPlan;
 
-            TableLayoutPanel sinavIzgara = new()
+            _sinavIzgara = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
                 RowCount = 6
             };
-            sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));
-            sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
-            sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 38F));
-            sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 42F));
-            sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 20F));
-            sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 62F));
+            _sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));
+            _sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 84F));
+            _sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 34F));
+            _sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 44F));
+            _sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 22F));
+            _sinavIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 62F));
 
             Panel pnlUst = new() { Dock = DockStyle.Fill };
             _lblDisiplinBaslik = new()
@@ -128,8 +132,8 @@ namespace KademeliEgitimPlatformu
                 Tag = "TemaYazi"
             };
 
-            Panel pnlKodKapsayici = CerceveliPanelOlustur(Color.FromArgb(51, 65, 85), Color.FromArgb(9, 13, 22), 1);
-            pnlKodKapsayici.Margin = new Padding(0, 4, 0, 10);
+            _pnlKodKapsayici = CerceveliPanelOlustur(Color.FromArgb(51, 65, 85), Color.FromArgb(9, 13, 22), 1);
+            _pnlKodKapsayici.Margin = new Padding(0, 4, 0, 10);
 
             Panel pnlKodUstBar = new()
             {
@@ -175,9 +179,9 @@ namespace KademeliEgitimPlatformu
             };
             _txtKodBlogu.VScroll += (s, e) => KodSatirlariniHizala();
 
-            pnlKodKapsayici.Controls.Add(_txtKodBlogu);
-            pnlKodKapsayici.Controls.Add(_lblKodSatirNo);
-            pnlKodKapsayici.Controls.Add(pnlKodUstBar);
+            _pnlKodKapsayici.Controls.Add(_txtKodBlogu);
+            _pnlKodKapsayici.Controls.Add(_lblKodSatirNo);
+            _pnlKodKapsayici.Controls.Add(pnlKodUstBar);
 
             TableLayoutPanel siklarIzgara = new()
             {
@@ -214,6 +218,7 @@ namespace KademeliEgitimPlatformu
 
             _pnlNedenYanlis = CerceveliPanelOlustur(Color.FromArgb(234, 88, 12), Color.FromArgb(43, 27, 23), 1);
             _pnlNedenYanlis.Padding = new Padding(18, 10, 18, 10);
+            _pnlNedenYanlis.AutoScroll = true;
             _pnlNedenYanlis.Visible = false;
 
             _lblNedenYanlisAciklama = new()
@@ -271,14 +276,14 @@ namespace KademeliEgitimPlatformu
             _ipucuBalonu.SetToolTip(_btnIpucuKullan, "Bu soruda 2 yanlış şıkkı eler (1 İpucu Jetonu harcar).");
             _ipucuBalonu.SetToolTip(_btnSonrakiSoru, "Sonraki soruya geçer (Kısayol: Enter).");
 
-            sinavIzgara.Controls.Add(pnlUst, 0, 0);
-            sinavIzgara.Controls.Add(_lblSoruMetni, 0, 1);
-            sinavIzgara.Controls.Add(pnlKodKapsayici, 0, 2);
-            sinavIzgara.Controls.Add(siklarIzgara, 0, 3);
-            sinavIzgara.Controls.Add(_pnlNedenYanlis, 0, 4);
-            sinavIzgara.Controls.Add(pnlAlt, 0, 5);
+            _sinavIzgara.Controls.Add(pnlUst, 0, 0);
+            _sinavIzgara.Controls.Add(_lblSoruMetni, 0, 1);
+            _sinavIzgara.Controls.Add(_pnlKodKapsayici, 0, 2);
+            _sinavIzgara.Controls.Add(siklarIzgara, 0, 3);
+            _sinavIzgara.Controls.Add(_pnlNedenYanlis, 0, 4);
+            _sinavIzgara.Controls.Add(pnlAlt, 0, 5);
 
-            _pnlSinavEkrani.Controls.Add(sinavIzgara);
+            _pnlSinavEkrani.Controls.Add(_sinavIzgara);
             _pnlSinavEkrani.ResumeLayout(true);
         }
 
@@ -405,9 +410,7 @@ namespace KademeliEgitimPlatformu
             DisiplinTuru? disiplin,
             ZorlukSeviyesi? zorluk)
         {
-            _aktifSorular = sorular;
-
-            if (_aktifSorular.Count == 0)
+            if (sorular.Count == 0)
             {
                 MessageBox.Show(
                     "Bu seçimde henüz soru bulunamadı.\n\n" +
@@ -420,8 +423,19 @@ namespace KademeliEgitimPlatformu
                 return;
             }
 
-            // Aynı sorular hep aynı sırada gelmesin (ezberleme önlemi).
-            Karistir(_aktifSorular);
+            _aktifHavuzBoyutu = sorular.Count;
+            int oturumLimiti = _aktifSinavTuru switch
+            {
+                SinavTuru.AraSinav => AraSinavSoruLimiti,
+                SinavTuru.KolayOrtaGecisSinavi or SinavTuru.OrtaZorGecisSinavi => SeviyeGecisSoruLimiti,
+                _ => NormalSinavSoruLimiti
+            };
+
+            // Geniş soru havuzundan (400+ soru) her oturumda rastgele ve dengeli alt küme seç.
+            _aktifSorular = HazirSoruHavuzuServisi.OturumSorulariniSec(
+                sorular,
+                oturumLimiti,
+                disiplinDengeli: !disiplin.HasValue);
 
             // Şıklar da karıştırılır; doğru cevap ve açıklamalar yeni sıraya taşınır.
             _gorunumler = _aktifSorular
@@ -455,15 +469,6 @@ namespace KademeliEgitimPlatformu
             _pnlSinavIlerlemeDolu.Width = Math.Max(8, (int)(_pnlSinavIlerlemeArka.Width * oran));
         }
 
-        private static void Karistir<T>(IList<T> liste)
-        {
-            for (int i = liste.Count - 1; i > 0; i--)
-            {
-                int j = Random.Shared.Next(i + 1);
-                (liste[i], liste[j]) = (liste[j], liste[i]);
-            }
-        }
-
         // ==================== KOD GÖRÜNTÜLEYİCİ SATIR NUMARALARI ====================
         private const int EM_GETFIRSTVISIBLELINE = 0xCE;
         private const int EM_LINESCROLL = 0xB6;
@@ -492,23 +497,54 @@ namespace KademeliEgitimPlatformu
             Soru soru = _aktifSorular[_mevcutSoruIndex];
             SoruGorunumu gorunum = _gorunumler[_mevcutSoruIndex];
 
+            string havuzBilgi = _aktifHavuzBoyutu > _aktifSorular.Count
+                ? $"  •  Havuz: {_aktifHavuzBoyutu}"
+                : string.Empty;
+            string etiketBilgi = !string.IsNullOrWhiteSpace(soru.Etiket)
+                ? $" ({soru.Etiket})"
+                : string.Empty;
+
             _lblSoruSayaci.Text =
-                $"Soru {_mevcutSoruIndex + 1} / {_aktifSorular.Count}  •  Zorluk: {soru.Zorluk}  •  1-4 tuşlarıyla seç";
+                $"Soru {_mevcutSoruIndex + 1} / {_aktifSorular.Count}  •  Zorluk: {soru.Zorluk}{etiketBilgi}{havuzBilgi}  •  1-4 tuşlarıyla seç";
             SinavIlerlemeCubugunuGuncelle();
             _lblJetonSayaci.Text = $"🔑 İpucu Jetonu: {_ipucuJetonu}   ";
             _lblSoruMetni.Text = soru.Baslik;
-            _txtKodBlogu.Text = soru.KodBlogu ?? "// Bu soru için kod bloğu bulunmamaktadır.";
 
-            int satirSayisi = Math.Max(1, _txtKodBlogu.Text.Split('\n').Length);
-            var satirlar = new string[satirSayisi];
-            for (int s = 0; s < satirSayisi; s++) satirlar[s] = (s + 1).ToString();
-            _lblKodSatirNo.Text = string.Join("\n", satirlar);
+            bool kodVar = !string.IsNullOrWhiteSpace(soru.KodBlogu);
+            if (_sinavIzgara.RowStyles.Count > 4)
+            {
+                _sinavIzgara.SuspendLayout();
+                _pnlKodKapsayici.Visible = kodVar;
+                if (kodVar)
+                {
+                    _sinavIzgara.RowStyles[2] = new RowStyle(SizeType.Percent, 34F);
+                    _sinavIzgara.RowStyles[3] = new RowStyle(SizeType.Percent, 44F);
+                    _sinavIzgara.RowStyles[4] = new RowStyle(SizeType.Percent, 22F);
+                }
+                else
+                {
+                    // Kavram sorularında boş kod kutusunu gizleyip şıklar ve "Neden Yanlış?" alanını genişlet.
+                    _sinavIzgara.RowStyles[2] = new RowStyle(SizeType.Absolute, 0F);
+                    _sinavIzgara.RowStyles[3] = new RowStyle(SizeType.Percent, 64F);
+                    _sinavIzgara.RowStyles[4] = new RowStyle(SizeType.Percent, 36F);
+                }
+                _sinavIzgara.ResumeLayout(true);
+            }
 
-            // Yeni soruda her iki görünümü de başa sar ve satır numaralarını hizala.
-            _txtKodBlogu.SelectionStart = 0;
-            _txtKodBlogu.ScrollToCaret();
-            _lblKodSatirNo.SelectionStart = 0;
-            KodSatirlariniHizala();
+            if (kodVar)
+            {
+                _txtKodBlogu.Text = soru.KodBlogu!;
+                int satirSayisi = Math.Max(1, _txtKodBlogu.Text.Split('\n').Length);
+                var satirlar = new string[satirSayisi];
+                for (int s = 0; s < satirSayisi; s++) satirlar[s] = (s + 1).ToString();
+                _lblKodSatirNo.Text = string.Join("\n", satirlar);
+
+                // Yeni soruda her iki görünümü de başa sar ve satır numaralarını hizala.
+                _txtKodBlogu.SelectionStart = 0;
+                _txtKodBlogu.ScrollToCaret();
+                _lblKodSatirNo.SelectionStart = 0;
+                KodSatirlariniHizala();
+            }
 
             string[] harfler = { "A", "B", "C", "D" };
             for (int i = 0; i < 4; i++)
@@ -564,8 +600,7 @@ namespace KademeliEgitimPlatformu
                 _lblNedenYanlisBaslik.ForeColor = Color.FromArgb(251, 146, 60);
                 _lblNedenYanlisAciklama.ForeColor = Color.FromArgb(254, 215, 170);
 
-                string aciklama = gorunum.Aciklama(secilenIndex)
-                    ?? "Seçtiğiniz şık bu senaryo için uygun değildir. Yeşil işaretli doğru cevabı inceleyiniz.";
+                string aciklama = HazirSoruHavuzuServisi.PedagojikGeriBildirimMetni(gorunum, secilenIndex);
                 _lblNedenYanlisAciklama.Text = aciklama;
 
                 // Hata karnesi için soru bazlı kayıt tut.

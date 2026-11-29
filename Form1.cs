@@ -17,7 +17,7 @@ namespace KademeliEgitimPlatformu
     /// </summary>
     public partial class Form1 : Form
     {
-        private const string Surum = "v0.9.0";
+        private const string Surum = "v0.9.2";
 
         // Servisler yalnızca ilk ihtiyaç duyulduğunda oluşturulur.
         // Böylece açılışta gereksiz veritabanı ve Roslyn hazırlığı yapılmaz.
@@ -80,6 +80,9 @@ namespace KademeliEgitimPlatformu
         private Panel _pnlSimulatorVeKarne = new BufferedPanel();
 
         // Sınav Ekranı Bileşenleri
+        private TableLayoutPanel _sinavIzgara = new();
+        private Panel _pnlKodKapsayici = new();
+        private int _aktifHavuzBoyutu = 0;
         private Label _lblDisiplinBaslik = new();
         private Label _lblSoruSayaci = new();
         private Label _lblSureSayaci = new();

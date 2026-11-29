@@ -110,7 +110,7 @@ namespace KademeliEgitimPlatformu
                 BackColor = Color.FromArgb(30, 41, 59),
                 ForeColor = Color.White
             };
-            _cmbZorlukFiltre.Items.AddRange(new object[] { "Tüm Zorluklar", "Kolay", "Orta", "Zor" });
+            _cmbZorlukFiltre.Items.AddRange(new object[] { "Tüm Zorluklar", "Kolay", "Orta", "Zor", "Ara Sınav" });
             _cmbZorlukFiltre.SelectedIndex = 0;
             _cmbZorlukFiltre.SelectedIndexChanged += (_, _) => TabloyuFiltrele();
 
@@ -282,8 +282,10 @@ namespace KademeliEgitimPlatformu
             if (modulIndex > 0)
                 suzulen = suzulen.Where(s => (int)s.Disiplin == modulIndex - 1);
 
-            if (zorlukIndex > 0)
+            if (zorlukIndex is >= 1 and <= 3)
                 suzulen = suzulen.Where(s => (int)s.Zorluk == zorlukIndex - 1);
+            else if (zorlukIndex == 4)
+                suzulen = suzulen.Where(s => !string.IsNullOrWhiteSpace(s.Etiket));
 
             if (!string.IsNullOrWhiteSpace(aranan))
             {
@@ -295,6 +297,7 @@ namespace KademeliEgitimPlatformu
 
             List<Soru> liste = suzulen.ToList();
 
+            _gridSorular.SuspendLayout();
             _gridSorular.Rows.Clear();
             foreach (Soru s in liste)
             {
@@ -311,6 +314,7 @@ namespace KademeliEgitimPlatformu
                     cevap);
                 _gridSorular.Rows[idx].Tag = s;
             }
+            _gridSorular.ResumeLayout(true);
 
             _lblSayac.Text = $"Gösterilen: {liste.Count} / {_tumSorular.Count} Soru";
             SecimButonlariniGuncelle();

@@ -10,7 +10,7 @@ Kademeli Eğitim Platformu; öğrencilerin konuları ezberlemek yerine sıfırda
 
 - Öğretmenler ve eğitmenler mevcut ders notlarını veya testlerini ekstra teknik formatla uğraşmadan (`.docx`, `.pdf`, `.xlsx`, `.csv`) platforma aktarabilir.
 - Öğrenciler internet bağlantısına ihtiyaç duymadan kendi bilgisayarlarında kademeli sınavlara girer, yanlış yaptıkları sorularda hatanın sebebini anında öğrenir ve performans karneleriyle eksik konularını takip eder.
-- İlk kurulumda veritabanı boşsa platformun akışını hemen deneyimleyebilmek için örnek bir başlangıç soru havuzu otomatik yüklenir.
+- İlk kurulumda veritabanına **423+ hazır soru** (Görsel Programlama 200, Veri Tabanları 200, Siber Güvenlik ve çekirdek kod soruları) ve her yanlış şık için pedagojik **"Neden Yanlış?"** açıklamaları otomatik olarak yüklenir.
 
 ---
 
@@ -141,10 +141,14 @@ Sütun sırası: `Disiplin`, `Zorluk`, `Etiket`, `Baslik`, `KodBlogu`, `SecenekA
 KademeliEgitimPlatformu/
 ├── database/
 │   └── schema.sql                       # PostgreSQL 18 tablo ve indeks şeması
-├── Models/                              # Soru, Kullanici, SinavTuru, SoruGorunumu, YanlisKaydi
+├── Models/                              # Soru, HavuzSoruKaydi, Kullanici, SinavTuru, SoruGorunumu, YanlisKaydi
 ├── Services/
+│   ├── SoruHavuzu/
+│   │   ├── GorselProgramlamaSorulari.cs # 200 Görsel Programlama sorusu (Kolay/Orta/Zor/Ara Sınav)
+│   │   └── VeriTabaniSorulari.cs        # 200 Veri Tabanları sorusu (Kolay/Orta/Zor/Ara Sınav)
+│   ├── HazirSoruHavuzuServisi.cs        # Hazır havuz dönüştürücü, "Neden Yanlış?" normalleştirme ve dengeli oturum seçimi
 │   ├── VeritabaniBaglantisi.cs          # appsettings.json + Npgsql merkezi bağlantı yönetimi
-│   ├── SoruServisi.cs                   # PostgreSQL soru havuzu + ClosedXML (.xlsx/.csv)
+│   ├── SoruServisi.cs                   # PostgreSQL soru havuzu (423+ hazır soru) + ClosedXML (.xlsx/.csv)
 │   ├── BelgeSoruDonusturucu.cs          # Çevrimdışı Word (.docx) ve PDF (.pdf) ayrıştırıcı
 │   ├── SoruDogrulayici.cs               # Merkezi soru alan/şık/cevap doğrulama kuralları
 │   ├── KademeServisi.cs                 # Kademeli seviye geçiş ve başarı barajı kuralları
@@ -165,7 +169,8 @@ KademeliEgitimPlatformu/
 
 ## 📌 Sürüm Özeti (Changelog)
 
-* **v0.9.0 (Güncel):** Release adayı kullanıcı dostu özellik paketi — görsel PostgreSQL 18 ilk kurulum/bağlantı sihirbazı (`VeritabaniAyarFormu` + `Belgelerim\KademeliEgitimPlatformu\appsettings.json`), **Soru Havuzu Yönetimi** (`SoruHavuzuYonetimFormu`: arama, filtre, ekle/düzenle/sil, `.xlsx`/`.csv` dışa aktarma, tek tıkla örnek `.docx`/`.xlsx` şablonu oluşturma), belge önizlemede satır içi hızlı düzeltme (`SoruDuzenleFormu`), sınavdan çıkış onayı, sınav ilerleme çubuğu, Zor Seviye sınavı, 50 açık/koyu temada tam kontrast uyumu ve 86 xUnit testi.
+* **v0.9.2 (Güncel):** Genişletilmiş hazır soru havuzu ve pedagojik geri bildirim entegrasyonu — Ünal Küçük'ün hazırladığı **400 yeni soru** (`Görsel Programlama` 200 + `Veri Tabanları` 200; her seviye için 50 Kolay, 50 Orta, 50 Zor, 50 Ara Sınav) ile toplam **423+ hazır soru** ve **1.200+ pedagojik "Neden Yanlış?" açıklaması** PostgreSQL 18 `meta` sürüm takibiyle (`soruHavuzuSurumu`) mevcut kullanıcı verilerini ezmeden otomatik tohumlanır; `HazirSoruHavuzuServisi` ile şık karıştırma uyumlu açıklama normalleştirme, disiplin dengeli sınav oturumu seçimi (Normal: 15, Ara Sınav / Seviye Geçiş: 10 soru), kod bloğusuz sorularda dinamik sınav yerleşimi, `SoruHavuzuYonetimFormu` Ara Sınav filtresi ve **96/96 xUnit testi**.
+* **v0.9.0:** Release adayı kullanıcı dostu özellik paketi — görsel PostgreSQL 18 ilk kurulum/bağlantı sihirbazı (`VeritabaniAyarFormu` + `Belgelerim\KademeliEgitimPlatformu\appsettings.json`), **Soru Havuzu Yönetimi** (`SoruHavuzuYonetimFormu`: arama, filtre, ekle/düzenle/sil, `.xlsx`/`.csv` dışa aktarma, tek tıkla örnek `.docx`/`.xlsx` şablonu oluşturma), belge önizlemede satır içi hızlı düzeltme (`SoruDuzenleFormu`), sınavdan çıkış onayı, sınav ilerleme çubuğu, Zor Seviye sınavı, 50 açık/koyu temada tam kontrast uyumu ve 86 xUnit testi.
 * **v0.8.3:** Öğrenci profili, 8 kategorili (Bronz–Elmas) rozet vitrini ve takılabilir ünvanlar, XP/seviye çubuğu, günlük çalışma serisi, haftalık çalışma performansı grafiği, günlük görevler, 50 hazır tema + özel renk üretici ve PNG profil kartı dışa aktarma (`Services/KisisellestirmeServisi.cs`, `Form1.Kisisellestirme.cs`); tercihler PostgreSQL `meta` tablosunda saklanır, GDI+ font/kontrol sızıntıları giderildi ve 80/80 xUnit testi eklendi.
 * **v0.8.2:** Genel sağlık kontrolü ve kararlılık iyileştirmeleri — `.docx`/`.pdf`/`.xlsx`/`.csv` içe aktarma ve önizleme modül değişiminde asenkron (`Task.Run`) işleme ile UI donma koruması, Türkçe Windows Excel ANSI (`Windows-1254`) `.csv` otomatik kodlama tespiti ve açık dosya (`FileShare.ReadWrite`) desteği, taranmış/boş PDF ile veri satırsız Word tablosu uyarıları, karne dışa aktarma hata yönetimi ve 75/75 xUnit regresyon testi.
 * **v0.8.1:** Genel amaçlı **Kademeli Eğitim Platformu** konumlandırması; çevrimdışı Word (`.docx`) ve PDF (`.pdf`) soru dönüştürücü (`BelgeSoruDonusturucu`), merkezi `SoruDogrulayici`, kayıt öncesi önizleme ekranı (`BelgeOnizlemeFormu`), otomatik PostgreSQL şema kontrolü ve güvenli dosya yolu yönetimi.
