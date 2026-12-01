@@ -23,13 +23,29 @@ namespace KademeliEgitimPlatformu
             Application.ThreadException += (s, e) => HataGoster(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (s, e) => HataGoster(e.ExceptionObject as Exception);
 
+            // Gömülü PostgreSQL kullanılıyorsa uygulama kapanırken süreci temizce durdur.
+            Application.ApplicationExit += (_, _) => YerelPostgresYoneticisi.Durdur();
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => YerelPostgresYoneticisi.Durdur();
+
             try
             {
+                if (YerelPostgresYoneticisi.GomuluPostgresMevcutMu)
+                {
+                    // Taşınabilir PostgreSQL 18 varsa sihirbaz göstermeden otomatik başlat ve şemayı hazırla.
+                    string gomuluBaglantiDizesi = YerelPostgresYoneticisi.BaslatVeBaglantiAl();
+                    VeritabaniBaglantisi.GomuluBaglantiAyarla(gomuluBaglantiDizesi);
+                    VeritabaniBaglantisi.TablolariHazirla();
+                }
+
                 Application.Run(new Form1());
             }
             catch (Exception ex)
             {
                 HataGoster(ex);
+            }
+            finally
+            {
+                YerelPostgresYoneticisi.Durdur();
             }
         }
 

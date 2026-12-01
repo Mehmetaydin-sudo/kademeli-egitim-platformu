@@ -18,6 +18,25 @@ namespace KademeliEgitimPlatformu.Services
         private const string VarsayilanBaglantiAdi = "DefaultConnection";
         private static readonly object Kilit = new();
         private static bool _semaHazir;
+        private static string? _gomuluBaglantiDizesi;
+
+        /// <summary>Gömülü/taşınabilir PostgreSQL 18 bağlantısının aktif olup olmadığını döndürür.</summary>
+        public static bool GomuluModAktifMi => !string.IsNullOrWhiteSpace(_gomuluBaglantiDizesi);
+
+        /// <summary>
+        /// Gömülü PostgreSQL yöneticisinden elde edilen bağlantı dizesini çalışma zamanı için atar.
+        /// Null/boş geçilirse harici yapılandırma (appsettings.json) moduna dönülür.
+        /// </summary>
+        public static void GomuluBaglantiAyarla(string? baglantiDizesi)
+        {
+            lock (Kilit)
+            {
+                _gomuluBaglantiDizesi = string.IsNullOrWhiteSpace(baglantiDizesi)
+                    ? null
+                    : baglantiDizesi;
+                _semaHazir = false;
+            }
+        }
 
         /// <summary>database/schema.sql içinde yer alan ve uygulamada zorunlu olan 7 PostgreSQL tablosu.</summary>
         public static IReadOnlyList<string> ZorunluTablolar { get; } = new[]
@@ -43,6 +62,14 @@ namespace KademeliEgitimPlatformu.Services
             string? ortamBaglantisi = Environment.GetEnvironmentVariable("KEP_POSTGRES_CONNECTION");
             if (!string.IsNullOrWhiteSpace(ortamBaglantisi))
                 return ortamBaglantisi;
+
+            string? gomuluBaglanti;
+            lock (Kilit)
+            {
+                gomuluBaglanti = _gomuluBaglantiDizesi;
+            }
+            if (!string.IsNullOrWhiteSpace(gomuluBaglanti))
+                return gomuluBaglanti;
 
             string kullaniciAyarDosyasi = VeriYolu.KullaniciAyarDosyasiYolu;
             string ayarKlasoru = AyarKlasorunuBul();
@@ -348,6 +375,14 @@ namespace KademeliEgitimPlatformu.Services
 
             if (ex is NpgsqlException || ex.InnerException is SocketException || ex is SocketException || ex is TimeoutException)
             {
+                if (GomuluModAktifMi)
+                {
+                    return "Gömülü (taşınabilir) PostgreSQL 18 veritabanı örneğine bağlanılamadı.\n\n" +
+                           "Lütfen uygulamayı kapatıp yeniden açın; sorun sürerse yerel güvenlik yazılımınızın " +
+                           "'pgsql\\bin\\postgres.exe' dosyasını engellemediğinden emin olun.\n\n" +
+                           $"Teknik Ayrıntı: {ex.Message}";
+                }
+
                 return "Yerel PostgreSQL 18 servisine bağlanılamadı.\n\n" +
                        "Lütfen şu adımları kontrol edin:\n" +
                        "1) Windows Hizmetler (services.msc) üzerinden 'postgresql-x64-18' servisinin çalıştığından emin olun.\n" +
