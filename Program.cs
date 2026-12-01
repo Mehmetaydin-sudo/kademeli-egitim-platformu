@@ -1,5 +1,7 @@
 using System;
+using System.Drawing;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using KademeliEgitimPlatformu.Services;
 
@@ -22,21 +24,19 @@ namespace KademeliEgitimPlatformu
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (s, e) => HataGoster(e.Exception);
             AppDomain.CurrentDomain.UnhandledException += (s, e) => HataGoster(e.ExceptionObject as Exception);
-
-            // Gömülü PostgreSQL kullanılıyorsa uygulama kapanırken süreci temizce durdur.
-            Application.ApplicationExit += (_, _) => YerelPostgresYoneticisi.Durdur();
             AppDomain.CurrentDomain.ProcessExit += (_, _) => YerelPostgresYoneticisi.Durdur();
 
             try
             {
                 if (YerelPostgresYoneticisi.GomuluPostgresMevcutMu)
                 {
-                    // Taşınabilir PostgreSQL 18 varsa sihirbaz göstermeden otomatik başlat ve şemayı hazırla.
-                    string gomuluBaglantiDizesi = YerelPostgresYoneticisi.BaslatVeBaglantiAl();
-                    VeritabaniBaglantisi.GomuluBaglantiAyarla(gomuluBaglantiDizesi);
-                    VeritabaniBaglantisi.TablolariHazirla();
+                    // Taşınabilir PostgreSQL 18 varsa ilk kurulumda (initdb) kullanıcı beklemesiz kalmasın
+                    // diye hafif bir açılış bilgi penceresi eşliğinde otomatik başlat ve şemayı hazırla.
+                    GomuluVeritabaniniBaslatVeHazirla();
                 }
 
+                // Ana mesaj döngüsü bittiğinde gömülü PostgreSQL sürecini temizce durdur.
+                Application.ApplicationExit += (_, _) => YerelPostgresYoneticisi.Durdur();
                 Application.Run(new Form1());
             }
             catch (Exception ex)
@@ -47,6 +47,87 @@ namespace KademeliEgitimPlatformu
             {
                 YerelPostgresYoneticisi.Durdur();
             }
+        }
+
+        private static void GomuluVeritabaniniBaslatVeHazirla()
+        {
+            Exception? baslatmaHatasi = null;
+            bool ilkKurulumMu = !File.Exists(Path.Combine(YerelPostgresYoneticisi.VarsayilanVeriDizini, "PG_VERSION"));
+
+            using var beklemeFormu = new Form
+            {
+                Text = "Kademeli Eğitim Platformu",
+                FormBorderStyle = FormBorderStyle.None,
+                StartPosition = FormStartPosition.CenterScreen,
+                ClientSize = new Size(420, 128),
+                BackColor = Color.FromArgb(15, 23, 42),
+                ForeColor = Color.White,
+                ShowInTaskbar = true,
+                TopMost = true
+            };
+
+            var cerceve = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(20),
+                BackColor = Color.FromArgb(22, 32, 50)
+            };
+            cerceve.Paint += (_, e) =>
+            {
+                using var kalem = new Pen(Color.FromArgb(56, 189, 248), 1.5f);
+                e.Graphics.DrawRectangle(kalem, 0, 0, cerceve.Width - 1, cerceve.Height - 1);
+            };
+
+            var lblBaslik = new Label
+            {
+                Text = "🎓 Kademeli Eğitim Platformu",
+                Font = FontOnbellegi.Al("Segoe UI", 12.5f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(56, 189, 248),
+                Dock = DockStyle.Top,
+                Height = 32
+            };
+
+            var lblDurum = new Label
+            {
+                Text = ilkKurulumMu
+                    ? "İlk açılış: Yerel PostgreSQL 18 veritabanı oluşturuluyor, lütfen bekleyin..."
+                    : "Yerel PostgreSQL 18 veritabanı başlatılıyor...",
+                Font = FontOnbellegi.Al("Segoe UI", 9.5f),
+                ForeColor = Color.FromArgb(203, 213, 225),
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+
+            cerceve.Controls.Add(lblDurum);
+            cerceve.Controls.Add(lblBaslik);
+            beklemeFormu.Controls.Add(cerceve);
+
+            beklemeFormu.Shown += async (_, _) =>
+            {
+                try
+                {
+                    await Task.Run(() =>
+                    {
+                        string gomuluBaglantiDizesi = YerelPostgresYoneticisi.BaslatVeBaglantiAl();
+                        VeritabaniBaglantisi.GomuluBaglantiAyarla(gomuluBaglantiDizesi);
+                        VeritabaniBaglantisi.TablolariHazirla();
+                    });
+                }
+                catch (Exception ex)
+                {
+                    baslatmaHatasi = ex;
+                }
+                finally
+                {
+                    if (!beklemeFormu.IsDisposed)
+                        beklemeFormu.Close();
+                }
+            };
+
+            beklemeFormu.ShowDialog();
+
+            if (baslatmaHatasi != null)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(baslatmaHatasi).Throw();
         }
 
         private static void HataGoster(Exception? ex)
