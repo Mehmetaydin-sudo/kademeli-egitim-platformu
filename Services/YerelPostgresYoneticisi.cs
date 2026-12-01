@@ -26,7 +26,8 @@ namespace KademeliEgitimPlatformu.Services
         private static readonly UTF8Encoding BomsuzUtf8 = new(encoderShouldEmitUTF8Identifier: false);
         private static readonly object Kilit = new();
 
-        private static bool _buOturumBaslatti;
+        private static bool _gomuluOturumAktif;
+        private static bool _varsayilanVeriDiziniKullanildi;
         private static string? _aktifPgCtlYolu;
         private static string? _aktifVeriDizini;
 
@@ -114,88 +115,122 @@ namespace KademeliEgitimPlatformu.Services
                         $"Gömülü PostgreSQL ikili dosyaları ('initdb.exe' ve 'pg_ctl.exe') '{pgsqlBinDizini}' konumunda bulunamadı.");
                 }
 
-                string veriDizini = string.IsNullOrWhiteSpace(ozelVeriDizini)
+                string veriDiziniHam = string.IsNullOrWhiteSpace(ozelVeriDizini)
                     ? VarsayilanVeriDizini
                     : ozelVeriDizini;
+                string veriDizini = Path.GetFullPath(veriDiziniHam)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                bool varsayilanVeriDiziniMi = string.IsNullOrWhiteSpace(ozelVeriDizini);
 
-                string kokVeriKlasoru = Path.GetDirectoryName(Path.GetFullPath(veriDizini))
+                string kokVeriKlasoru = Path.GetDirectoryName(veriDizini)
                     ?? Path.GetTempPath();
                 Directory.CreateDirectory(kokVeriKlasoru);
 
-                string initdbYolu = Path.Combine(pgsqlBinDizini, "initdb.exe");
-                string pgCtlYolu = Path.Combine(pgsqlBinDizini, "pg_ctl.exe");
-                string pgVersionYolu = Path.Combine(veriDizini, "PG_VERSION");
-                string sifreDosyaYolu = Path.Combine(kokVeriKlasoru, SifreDosyaAdi);
-
-                string yerelSifre;
-                if (!File.Exists(pgVersionYolu))
-                {
-                    // Yarım kalmış önceki bir initdb denemesi varsa temizle.
-                    if (Directory.Exists(veriDizini))
-                    {
-                        Directory.Delete(veriDizini, recursive: true);
-                    }
-
-                    yerelSifre = YeniYerelSifreUretVeKaydet(sifreDosyaYolu);
-                    KumeOlustur(initdbYolu, pgsqlBinDizini, veriDizini, kokVeriKlasoru, yerelSifre);
-                }
-                else
-                {
-                    yerelSifre = KayitliYerelSifreyiOku(sifreDosyaYolu, veriDizini);
-                }
-
-                TimeSpan beklemeSuresi = zamanAsimi ?? TimeSpan.FromSeconds(25);
-                int secilenPort;
-                bool buOturumBaslatti;
-
-                if (MevcutSunucuCalisiyorMu(pgCtlYolu, pgsqlBinDizini, veriDizini, out int calisanPort))
-                {
-                    secilenPort = calisanPort > 0 ? calisanPort : VarsayilanPort;
-                    buOturumBaslatti = false;
-                }
-                else
-                {
-                    EskiPidDosyasiniTemizle(veriDizini);
-                    secilenPort = BosYerelPortBul(VarsayilanPort);
-                    SunucuyuBaslat(pgCtlYolu, pgsqlBinDizini, veriDizini, secilenPort);
-                    buOturumBaslatti = true;
-                }
-
-                string yonetimBaglantiDizesi = BaglantiDizesiOlustur(
-                    secilenPort,
-                    "postgres",
-                    yerelSifre,
-                    havuzKullan: false,
-                    baglantiZamanAsimiSaniye: 3);
-
+                // İlk açılışta kullanıcı uygulamaya çift tıklarsa iki sürecin aynı anda
+                // initdb / pgdata silme yarışına girmesini süreçler arası Mutex ile engelle.
+                using var baslatmaKilidi = new Mutex(false, MutexAdiOlustur(veriDizini));
+                bool kilitAlindi = false;
                 try
                 {
-                    BaglantiHazirOlanaKadarBekle(yonetimBaglantiDizesi, veriDizini, beklemeSuresi);
-                    HedefVeritabaniniHazirla(yonetimBaglantiDizesi);
-                }
-                catch
-                {
-                    if (buOturumBaslatti)
+                    try
                     {
-                        SunucuyuSessizceDurdur(pgCtlYolu, pgsqlBinDizini, veriDizini);
+                        kilitAlindi = baslatmaKilidi.WaitOne(TimeSpan.FromSeconds(60));
                     }
-                    throw;
+                    catch (AbandonedMutexException)
+                    {
+                        // Önceki süreç beklenmedik şekilde sonlandıysa kilidi devral ve devam et.
+                        kilitAlindi = true;
+                    }
+
+                    if (!kilitAlindi)
+                    {
+                        throw new TimeoutException(
+                            "Başka bir Kademeli Eğitim Platformu örneği veritabanını hazırlarken zaman aşımı oluştu.");
+                    }
+
+                    string initdbYolu = Path.Combine(pgsqlBinDizini, "initdb.exe");
+                    string pgCtlYolu = Path.Combine(pgsqlBinDizini, "pg_ctl.exe");
+                    string pgVersionYolu = Path.Combine(veriDizini, "PG_VERSION");
+                    string sifreDosyaYolu = Path.Combine(kokVeriKlasoru, SifreDosyaAdi);
+
+                    string yerelSifre;
+                    if (!File.Exists(pgVersionYolu))
+                    {
+                        // Yarım kalmış önceki bir initdb denemesi varsa temizle.
+                        if (Directory.Exists(veriDizini))
+                        {
+                            Directory.Delete(veriDizini, recursive: true);
+                        }
+
+                        yerelSifre = YeniYerelSifreUretVeKaydet(sifreDosyaYolu);
+                        KumeOlustur(initdbYolu, pgsqlBinDizini, veriDizini, kokVeriKlasoru, yerelSifre);
+                    }
+                    else
+                    {
+                        yerelSifre = KayitliYerelSifreyiOku(sifreDosyaYolu, veriDizini);
+                    }
+
+                    TimeSpan beklemeSuresi = zamanAsimi ?? TimeSpan.FromSeconds(25);
+                    int secilenPort;
+                    bool buOturumBaslatti;
+
+                    if (MevcutSunucuCalisiyorMu(pgCtlYolu, pgsqlBinDizini, veriDizini, out int calisanPort))
+                    {
+                        secilenPort = calisanPort > 0 ? calisanPort : VarsayilanPort;
+                        buOturumBaslatti = false;
+                    }
+                    else
+                    {
+                        EskiPidDosyasiniTemizle(veriDizini);
+                        secilenPort = BosYerelPortBul(VarsayilanPort);
+                        SunucuyuBaslat(pgCtlYolu, pgsqlBinDizini, veriDizini, secilenPort);
+                        buOturumBaslatti = true;
+                    }
+
+                    string yonetimBaglantiDizesi = BaglantiDizesiOlustur(
+                        secilenPort,
+                        "postgres",
+                        yerelSifre,
+                        havuzKullan: false,
+                        baglantiZamanAsimiSaniye: 3);
+
+                    try
+                    {
+                        BaglantiHazirOlanaKadarBekle(yonetimBaglantiDizesi, veriDizini, beklemeSuresi);
+                        HedefVeritabaniniHazirla(yonetimBaglantiDizesi);
+                    }
+                    catch
+                    {
+                        if (buOturumBaslatti)
+                        {
+                            SunucuyuSessizceDurdur(pgCtlYolu, pgsqlBinDizini, veriDizini);
+                        }
+                        throw;
+                    }
+
+                    string hazirBaglantiDizesi = BaglantiDizesiOlustur(
+                        secilenPort,
+                        HedefVeritabaniAdi,
+                        yerelSifre,
+                        havuzKullan: true,
+                        baglantiZamanAsimiSaniye: 15);
+
+                    _gomuluOturumAktif = true;
+                    _varsayilanVeriDiziniKullanildi = varsayilanVeriDiziniMi;
+                    _aktifPgCtlYolu = pgCtlYolu;
+                    _aktifVeriDizini = veriDizini;
+                    AktifPort = secilenPort;
+                    AktifBaglantiDizesi = hazirBaglantiDizesi;
+
+                    return hazirBaglantiDizesi;
                 }
-
-                string hazirBaglantiDizesi = BaglantiDizesiOlustur(
-                    secilenPort,
-                    HedefVeritabaniAdi,
-                    yerelSifre,
-                    havuzKullan: true,
-                    baglantiZamanAsimiSaniye: 15);
-
-                _buOturumBaslatti = buOturumBaslatti;
-                _aktifPgCtlYolu = pgCtlYolu;
-                _aktifVeriDizini = veriDizini;
-                AktifPort = secilenPort;
-                AktifBaglantiDizesi = hazirBaglantiDizesi;
-
-                return hazirBaglantiDizesi;
+                finally
+                {
+                    if (kilitAlindi)
+                    {
+                        try { baslatmaKilidi.ReleaseMutex(); } catch { }
+                    }
+                }
             }
         }
 
@@ -207,10 +242,11 @@ namespace KademeliEgitimPlatformu.Services
         {
             string? pgCtlYolu;
             string? veriDizini;
+            bool varsayilanVeriDiziniMi;
 
             lock (Kilit)
             {
-                if (!_buOturumBaslatti ||
+                if (!_gomuluOturumAktif ||
                     string.IsNullOrWhiteSpace(_aktifPgCtlYolu) ||
                     string.IsNullOrWhiteSpace(_aktifVeriDizini))
                 {
@@ -219,7 +255,9 @@ namespace KademeliEgitimPlatformu.Services
 
                 pgCtlYolu = _aktifPgCtlYolu;
                 veriDizini = _aktifVeriDizini;
-                _buOturumBaslatti = false;
+                varsayilanVeriDiziniMi = _varsayilanVeriDiziniKullanildi;
+                _gomuluOturumAktif = false;
+                _varsayilanVeriDiziniKullanildi = false;
                 AktifPort = 0;
                 AktifBaglantiDizesi = null;
             }
@@ -233,8 +271,54 @@ namespace KademeliEgitimPlatformu.Services
                 // Kapanışta havuz temizleme hatası süreci engellememelidir.
             }
 
+            // Aynı uygulamadan başka bir pencere hâlâ açıksa gömülü PostgreSQL'i onun altından kapatma;
+            // son kapanan örnek süreci temizce durduracaktır.
+            if (varsayilanVeriDiziniMi && BaskaUygulamaOrnegiCalisiyorMu())
+                return;
+
             string? binDizini = Path.GetDirectoryName(pgCtlYolu);
             SunucuyuSessizceDurdur(pgCtlYolu, binDizini ?? AppContext.BaseDirectory, veriDizini);
+        }
+
+        private static string MutexAdiOlustur(string veriDizini)
+        {
+            // FNV-1a 64-bit deterministik yol imzası (kriptografik olmayan yerel Mutex anahtarı).
+            ulong imza = 14695981039346656037UL;
+            foreach (byte b in BomsuzUtf8.GetBytes(veriDizini.ToUpperInvariant()))
+            {
+                imza ^= b;
+                imza *= 1099511628211UL;
+            }
+            return $"Local\\KEP_GomuluPg_{imza:X16}";
+        }
+
+        private static bool BaskaUygulamaOrnegiCalisiyorMu()
+        {
+            try
+            {
+                using Process mevcut = Process.GetCurrentProcess();
+                Process[] ayniAdli = Process.GetProcessesByName(mevcut.ProcessName);
+                try
+                {
+                    foreach (Process surec in ayniAdli)
+                    {
+                        if (surec.Id != mevcut.Id)
+                            return true;
+                    }
+                    return false;
+                }
+                finally
+                {
+                    foreach (Process surec in ayniAdli)
+                    {
+                        try { surec.Dispose(); } catch { }
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static string VarsayilanVeriDizininiBelirle()

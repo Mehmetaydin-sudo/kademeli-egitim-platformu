@@ -11,7 +11,7 @@
 ; =============================================================================
 
 #define MyAppName "Kademeli Eğitim Platformu"
-#define MyAppVersion "0.9.5"
+#define MyAppVersion "0.9.6"
 #define MyAppPublisher "Kademeli Eğitim Platformu Ekibi"
 #define MyAppURL "https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu"
 #define MyAppExeName "KademeliEgitimPlatformu.exe"
@@ -50,8 +50,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; Uygulama dosyaları (dotnet publish -c Release -r win-x64 --self-contained true -o Installer/publish)
 Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Taşınabilir PostgreSQL 18 ikili dosyaları (harici kurucu çalıştırmadan doğrudan {app}\pgsql içine paketlenir)
-Source: "Prerequisites\pgsql\*"; DestDir: "{app}\pgsql"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Taşınabilir PostgreSQL 18 çalışma zamanı (pgAdmin 4, doc, include ve StackBuilder hariç — ~825 MB tasarruf)
+Source: "Prerequisites\pgsql\bin\*"; DestDir: "{app}\pgsql\bin"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "Prerequisites\pgsql\lib\*"; DestDir: "{app}\pgsql\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "Prerequisites\pgsql\share\*"; DestDir: "{app}\pgsql\share"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "Prerequisites\pgsql\server_license.txt"; DestDir: "{app}\pgsql"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
