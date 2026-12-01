@@ -141,13 +141,18 @@ Sütun sırası: `Disiplin`, `Zorluk`, `Etiket`, `Baslik`, `KodBlogu`, `SecenekA
 KademeliEgitimPlatformu/
 ├── database/
 │   └── schema.sql                       # PostgreSQL 18 tablo ve indeks şeması
+├── Installer/
+│   ├── publish.ps1                      # Self-contained (win-x64) yayınlama betiği
+│   ├── setup.iss                        # Yönetici izni gerektirmeyen taşınabilir Inno Setup betiği
+│   └── README_SETUP.md                  # 3 adımlı taşınabilir Setup.exe üretim rehberi
 ├── Models/                              # Soru, HavuzSoruKaydi, Kullanici, SinavTuru, SoruGorunumu, YanlisKaydi
 ├── Services/
 │   ├── SoruHavuzu/
 │   │   ├── GorselProgramlamaSorulari.cs # 200 Görsel Programlama sorusu (Kolay/Orta/Zor/Ara Sınav)
 │   │   └── VeriTabaniSorulari.cs        # 200 Veri Tabanları sorusu (Kolay/Orta/Zor/Ara Sınav)
 │   ├── HazirSoruHavuzuServisi.cs        # Hazır havuz dönüştürücü, "Neden Yanlış?" normalleştirme ve dengeli oturum seçimi
-│   ├── VeritabaniBaglantisi.cs          # appsettings.json + Npgsql merkezi bağlantı yönetimi
+│   ├── YerelPostgresYoneticisi.cs       # Gömülü / taşınabilir PostgreSQL 18 başlatma, initdb ve kapanış yöneticisi
+│   ├── VeritabaniBaglantisi.cs          # Gömülü mod + appsettings.json + Npgsql merkezi bağlantı yönetimi
 │   ├── SoruServisi.cs                   # PostgreSQL soru havuzu (423+ hazır soru) + ClosedXML (.xlsx/.csv)
 │   ├── BelgeSoruDonusturucu.cs          # Çevrimdışı Word (.docx) ve PDF (.pdf) ayrıştırıcı
 │   ├── SoruDogrulayici.cs               # Merkezi soru alan/şık/cevap doğrulama kuralları
@@ -169,7 +174,8 @@ KademeliEgitimPlatformu/
 
 ## 📌 Sürüm Özeti (Changelog)
 
-* **v0.9.2 (Güncel):** Genişletilmiş hazır soru havuzu ve pedagojik geri bildirim entegrasyonu — Ünal Küçük'ün hazırladığı **400 yeni soru** (`Görsel Programlama` 200 + `Veri Tabanları` 200; her seviye için 50 Kolay, 50 Orta, 50 Zor, 50 Ara Sınav) ile toplam **423+ hazır soru** ve **1.200+ pedagojik "Neden Yanlış?" açıklaması** PostgreSQL 18 `meta` sürüm takibiyle (`soruHavuzuSurumu`) mevcut kullanıcı verilerini ezmeden otomatik tohumlanır; `HazirSoruHavuzuServisi` ile şık karıştırma uyumlu açıklama normalleştirme, disiplin dengeli sınav oturumu seçimi (Normal: 15, Ara Sınav / Seviye Geçiş: 10 soru), kod bloğusuz sorularda dinamik sınav yerleşimi, `SoruHavuzuYonetimFormu` Ara Sınav filtresi ve **96/96 xUnit testi**.
+* **v0.9.5 (Güncel):** Gömülü / taşınabilir PostgreSQL 18 ve tek tıkla kurulum (`Setup.exe`) altyapısı — `Services/YerelPostgresYoneticisi.cs` ile uygulama dizininde `pgsql\bin` bulunduğunda `%LocalAppData%\KademeliEgitimPlatformu\pgdata` altında sessiz `initdb`/`pg_ctl` başlatma (varsayılan port `5439`, meşgulse otomatik boş yerel port), otomatik `kademeli_egitim` veritabanı ve şema hazırlığı, şifre sihirbazı olmadan doğrudan ana ekrana geçiş ve kapanışta `pg_ctl stop -m fast` temizliği; yönetici izni gerektirmeyen (`PrivilegesRequired=lowest`) Inno Setup betiği (`Installer/setup.iss`), `Installer/publish.ps1`, `Installer/README_SETUP.md`, harici PostgreSQL + GitHub Actions CI/CD tam uyumu ve **100/100 xUnit testi**.
+* **v0.9.2:** Genişletilmiş hazır soru havuzu ve pedagojik geri bildirim entegrasyonu — Ünal Küçük'ün hazırladığı **400 yeni soru** (`Görsel Programlama` 200 + `Veri Tabanları` 200; her seviye için 50 Kolay, 50 Orta, 50 Zor, 50 Ara Sınav) ile toplam **423+ hazır soru** ve **1.200+ pedagojik "Neden Yanlış?" açıklaması** PostgreSQL 18 `meta` sürüm takibiyle (`soruHavuzuSurumu`) mevcut kullanıcı verilerini ezmeden otomatik tohumlanır; `HazirSoruHavuzuServisi` ile şık karıştırma uyumlu açıklama normalleştirme, disiplin dengeli sınav oturumu seçimi (Normal: 15, Ara Sınav / Seviye Geçiş: 10 soru), kod bloğusuz sorularda dinamik sınav yerleşimi, `SoruHavuzuYonetimFormu` Ara Sınav filtresi ve **96/96 xUnit testi**.
 * **v0.9.0:** Release adayı kullanıcı dostu özellik paketi — görsel PostgreSQL 18 ilk kurulum/bağlantı sihirbazı (`VeritabaniAyarFormu` + `Belgelerim\KademeliEgitimPlatformu\appsettings.json`), **Soru Havuzu Yönetimi** (`SoruHavuzuYonetimFormu`: arama, filtre, ekle/düzenle/sil, `.xlsx`/`.csv` dışa aktarma, tek tıkla örnek `.docx`/`.xlsx` şablonu oluşturma), belge önizlemede satır içi hızlı düzeltme (`SoruDuzenleFormu`), sınavdan çıkış onayı, sınav ilerleme çubuğu, Zor Seviye sınavı, 50 açık/koyu temada tam kontrast uyumu ve 86 xUnit testi.
 * **v0.8.3:** Öğrenci profili, 8 kategorili (Bronz–Elmas) rozet vitrini ve takılabilir ünvanlar, XP/seviye çubuğu, günlük çalışma serisi, haftalık çalışma performansı grafiği, günlük görevler, 50 hazır tema + özel renk üretici ve PNG profil kartı dışa aktarma (`Services/KisisellestirmeServisi.cs`, `Form1.Kisisellestirme.cs`); tercihler PostgreSQL `meta` tablosunda saklanır, GDI+ font/kontrol sızıntıları giderildi ve 80/80 xUnit testi eklendi.
 * **v0.8.2:** Genel sağlık kontrolü ve kararlılık iyileştirmeleri — `.docx`/`.pdf`/`.xlsx`/`.csv` içe aktarma ve önizleme modül değişiminde asenkron (`Task.Run`) işleme ile UI donma koruması, Türkçe Windows Excel ANSI (`Windows-1254`) `.csv` otomatik kodlama tespiti ve açık dosya (`FileShare.ReadWrite`) desteği, taranmış/boş PDF ile veri satırsız Word tablosu uyarıları, karne dışa aktarma hata yönetimi ve 75/75 xUnit regresyon testi.

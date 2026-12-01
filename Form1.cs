@@ -17,7 +17,7 @@ namespace KademeliEgitimPlatformu
     /// </summary>
     public partial class Form1 : Form
     {
-        private const string Surum = "v0.9.2";
+        private const string Surum = "v0.9.5";
 
         // Servisler yalnızca ilk ihtiyaç duyulduğunda oluşturulur.
         // Böylece açılışta gereksiz veritabanı ve Roslyn hazırlığı yapılmaz.
@@ -153,6 +153,18 @@ namespace KademeliEgitimPlatformu
             catch (Exception ex)
             {
                 _veritabaniUyarisiGosterildi = true;
+                if (!VeritabaniAyarFormu.SihirbazGerekliMi)
+                {
+                    // Gömülü PostgreSQL modunda harici şifre/sunucu sihirbazı açılmaz.
+                    MessageBox.Show(
+                        "Kayıtlı ilerleme okunamadı.\n\n" +
+                        VeritabaniBaglantisi.KullaniciDostuHataMesaji(ex),
+                        "Gömülü PostgreSQL Uyarısı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
                 // Veritabanı kapalı veya ayarlar hatalı olduğunda uygulama çökmesin;
                 // kullanıcıya anlaşılır Türkçe açıklama ve tek tıkla kurulum sihirbazı sunulsun.
                 DialogResult secim = MessageBox.Show(
@@ -172,6 +184,19 @@ namespace KademeliEgitimPlatformu
 
         private void VeritabaniAyarlariniAc(bool yenidenYukle = false)
         {
+            if (VeritabaniBaglantisi.GomuluModAktifMi)
+            {
+                MessageBox.Show(
+                    "Uygulama gömülü (taşınabilir) PostgreSQL 18 veritabanı ile otomatik modda çalışıyor.\n\n" +
+                    $"Aktif Yerel Port: {YerelPostgresYoneticisi.AktifPort}\n" +
+                    $"Veri Klasörü: {YerelPostgresYoneticisi.VarsayilanVeriDizini}\n\n" +
+                    "Ek bir şifre veya sunucu yapılandırması gerekmez.",
+                    "Gömülü PostgreSQL 18 Durumu",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
             using var ayarFormu = new VeritabaniAyarFormu();
             if (ayarFormu.ShowDialog(this) != DialogResult.OK)
                 return;

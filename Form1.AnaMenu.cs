@@ -62,11 +62,12 @@ namespace KademeliEgitimPlatformu
 
             int soruSayisi = GuvenliSoruSayisi(out bool veritabaniAktif);
 
+            bool gomuluMod = VeritabaniBaglantisi.GomuluModAktifMi;
             Label lblCevrimdisi = new()
             {
-                Text = veritabaniAktif
-                    ? "  ● Yerel PostgreSQL 18 Aktif  ⚙️"
-                    : "  ● PostgreSQL Bağlantısı Yok  ⚙️",
+                Text = gomuluMod
+                    ? (veritabaniAktif ? "  ● Gömülü PostgreSQL 18 Aktif" : "  ● Gömülü PostgreSQL Hatası")
+                    : (veritabaniAktif ? "  ● Yerel PostgreSQL 18 Aktif  ⚙️" : "  ● PostgreSQL Bağlantısı Yok  ⚙️"),
                 Font = FontOnbellegi.Al("Segoe UI", 10f, FontStyle.Bold),
                 ForeColor = veritabaniAktif
                     ? Color.FromArgb(74, 222, 128)
@@ -80,7 +81,11 @@ namespace KademeliEgitimPlatformu
                 Cursor = Cursors.Hand
             };
             lblCevrimdisi.Click += (_, _) => VeritabaniAyarlariniAc(yenidenYukle: true);
-            _ipucuBalonu.SetToolTip(lblCevrimdisi, "PostgreSQL bağlantı ayarlarını test etmek veya düzenlemek için tıklayın.");
+            _ipucuBalonu.SetToolTip(
+                lblCevrimdisi,
+                gomuluMod
+                    ? "Taşınabilir (gömülü) PostgreSQL 18 otomatik modda çalışıyor. Ayrıntılar için tıklayın."
+                    : "PostgreSQL bağlantı ayarlarını test etmek veya düzenlemek için tıklayın.");
 
             Panel pnlBosluk = new() { Width = 15, Dock = DockStyle.Right };
             pnlUst.Controls.Add(lblBaslik);

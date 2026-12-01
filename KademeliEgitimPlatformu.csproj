@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.9.2</Version>
+    <Version>0.9.5</Version>
     <AssemblyName>KademeliEgitimPlatformu</AssemblyName>
     <RootNamespace>KademeliEgitimPlatformu</RootNamespace>
     <Product>Kademeli Eğitim Platformu</Product>
@@ -23,6 +23,9 @@
     <Compile Remove="tools\**" />
     <None Remove="tools\**" />
     <EmbeddedResource Remove="tools\**" />
+    <Compile Remove="Installer\**" />
+    <None Remove="Installer\**" />
+    <EmbeddedResource Remove="Installer\**" />
   </ItemGroup>
 
   <ItemGroup>

@@ -24,6 +24,13 @@ namespace KademeliEgitimPlatformu
         private Button _btnKaydet = null!;
         private Button _btnIptal = null!;
 
+        /// <summary>
+        /// Gömülü PostgreSQL 18 mevcut veya aktif değilse son kullanıcıya harici bağlantı sihirbazının
+        /// gösterilip gösterilmeyeceğini belirler.
+        /// </summary>
+        public static bool SihirbazGerekliMi =>
+            !YerelPostgresYoneticisi.GomuluPostgresMevcutMu && !VeritabaniBaglantisi.GomuluModAktifMi;
+
         public VeritabaniAyarFormu()
         {
             ArayuzuOlustur();
@@ -237,6 +244,16 @@ namespace KademeliEgitimPlatformu
             _txtVeritabani.Text = string.IsNullOrWhiteSpace(mevcut.Database) ? "kademeli_egitim" : mevcut.Database;
             _txtKullanici.Text = string.IsNullOrWhiteSpace(mevcut.Username) ? "postgres" : mevcut.Username;
             _txtSifre.Text = mevcut.Password ?? string.Empty;
+
+            if (VeritabaniBaglantisi.GomuluModAktifMi)
+            {
+                _lblDurum.BackColor = Color.FromArgb(20, 65, 40);
+                _lblDurum.ForeColor = Color.FromArgb(134, 239, 172);
+                _lblDurum.Text =
+                    $"✓ Gömülü (taşınabilir) PostgreSQL 18 otomatik modda aktif (Port: {YerelPostgresYoneticisi.AktifPort}). " +
+                    "Harici yapılandırma gerekmez.";
+                _btnKaydet.Enabled = false;
+            }
         }
 
         private async void BtnTestEt_Click(object? sender, EventArgs e)
