@@ -41,7 +41,7 @@ namespace KademeliEgitimPlatformu.Tests
             Assert.Null(hata);
             Assert.NotNull(baslik);
             Assert.Contains("Kademeli Eğitim Platformu", baslik);
-            Assert.Contains("v0.9.6", baslik);
+            Assert.Contains("v1.0.0", baslik);
         }
 
         [Fact]

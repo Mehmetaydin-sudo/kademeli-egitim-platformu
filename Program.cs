@@ -65,6 +65,7 @@ namespace KademeliEgitimPlatformu
                 ShowInTaskbar = true,
                 TopMost = true
             };
+            UygulamaIkonu.Uygula(beklemeFormu);
 
             var cerceve = new Panel
             {

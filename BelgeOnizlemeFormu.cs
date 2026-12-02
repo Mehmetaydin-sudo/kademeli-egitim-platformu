@@ -48,6 +48,7 @@ namespace KademeliEgitimPlatformu
         private void ArayuzuOlustur(DisiplinTuru varsayilanDisiplin)
         {
             Text = $"Belge Soru Önizleme ve Doğrulama — {Path.GetFileName(_dosyaYolu)}";
+            UygulamaIkonu.Uygula(this);
             AutoScaleMode = AutoScaleMode.Dpi;
             Size = new Size(1240, 760);
             MinimumSize = new Size(960, 620);

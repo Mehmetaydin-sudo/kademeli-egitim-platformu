@@ -11,7 +11,7 @@
 ; =============================================================================
 
 #define MyAppName "Kademeli Eğitim Platformu"
-#define MyAppVersion "0.9.6"
+#define MyAppVersion "1.0.0"
 #define MyAppPublisher "Kademeli Eğitim Platformu Ekibi"
 #define MyAppURL "https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu"
 #define MyAppExeName "KademeliEgitimPlatformu.exe"
@@ -36,6 +36,7 @@ SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern
+SetupIconFile=..\Assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 CloseApplications=yes
 

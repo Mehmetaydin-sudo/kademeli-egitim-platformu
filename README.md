@@ -35,20 +35,32 @@ Kademeli Eğitim Platformu; öğrencilerin konuları ezberlemek yerine sıfırda
 
 ---
 
-## 🛠️ Kurulum ve Geliştirici Başlangıç Adımları
+## 🛠️ Kurulum ve Başlangıç
 
-### Gereksinimler
+### ⚡ Son Kullanıcı İçin Tek Tıkla Kurulum (Önerilen)
+Harici **.NET 8** veya **PostgreSQL 18** kurulumu, yönetici izni (UAC) veya şifre yapılandırması **gerektirmez**:
+
+1. [Releases](https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu/releases) sayfasından **`KademeliEgitimPlatformu_Setup_v1.0.0.exe`** dosyasını indirin ve çalıştırın.
+2. Kurulum tamamlandığında **Kademeli Eğitim Platformu** kısayolundan uygulamayı başlatın.
+3. İlk açılışta gömülü taşınabilir **PostgreSQL 18** veritabanı `%LocalAppData%\KademeliEgitimPlatformu\pgdata` altında otomatik hazırlanır, 423+ hazır soru yüklenir ve doğrudan ana ekran açılır.
+4. Kendi `Setup.exe` paketinizi derlemek için [Installer/README_SETUP.md](Installer/README_SETUP.md) rehberini izleyin.
+
+---
+
+### 💻 Geliştirici Kurulumu (Kaynak Koddan Derleme)
+
+#### Gereksinimler
 * **İşletim Sistemi:** Windows 10 veya Windows 11
 * **SDK:** [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-* **Veritabanı:** Yerel **PostgreSQL 18** (`localhost:5432`)
+* **Veritabanı:** Yerel **PostgreSQL 18** (`localhost:5432`) *(veya gömülü mod için `Installer/Prerequisites/pgsql/`)*
 
-### 1. Projeyi Klonlama
+#### 1. Projeyi Klonlama
 ```bash
 git clone https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu.git
 cd kademeli-egitim-platformu
 ```
 
-### 2. Veritabanı ve Şema Hazırlığı
+#### 2. Veritabanı ve Şema Hazırlığı
 Yerel PostgreSQL 18 üzerinde `kademeli_egitim` veritabanını oluşturun ve `database/schema.sql` dosyasını çalıştırın (uygulama açılışında eksik tabloları da otomatik doğrular):
 
 ```bash
@@ -56,7 +68,7 @@ psql -U postgres -h localhost -p 5432 -c "CREATE DATABASE kademeli_egitim WITH E
 psql -U postgres -h localhost -p 5432 -d kademeli_egitim -f database/schema.sql
 ```
 
-### 3. Bağlantı Yapılandırması (`appsettings.example.json` → `appsettings.json`)
+#### 3. Bağlantı Yapılandırması (`appsettings.example.json` → `appsettings.json`)
 Proje kök dizinindeki `appsettings.example.json` dosyasını `appsettings.json` adıyla kopyalayın ve yerel PostgreSQL parolanızı girin (`appsettings.json` güvenlik gereği `.gitignore` içindedir):
 
 ```powershell
@@ -71,7 +83,7 @@ Copy-Item appsettings.example.json appsettings.json
 }
 ```
 
-### 4. Derleme, Çalıştırma ve Test
+#### 4. Derleme, Çalıştırma ve Test
 ```bash
 # Çözümü derle
 dotnet build KademeliEgitimPlatformu.slnx
@@ -139,6 +151,8 @@ Sütun sırası: `Disiplin`, `Zorluk`, `Etiket`, `Baslik`, `KodBlogu`, `SecenekA
 
 ```text
 KademeliEgitimPlatformu/
+├── Assets/
+│   └── app.ico                          # Çoklu çözünürlüklü (16–256 px) özel uygulama ve kurulum ikonu
 ├── database/
 │   └── schema.sql                       # PostgreSQL 18 tablo ve indeks şeması
 ├── Installer/
@@ -152,6 +166,7 @@ KademeliEgitimPlatformu/
 │   │   └── VeriTabaniSorulari.cs        # 200 Veri Tabanları sorusu (Kolay/Orta/Zor/Ara Sınav)
 │   ├── HazirSoruHavuzuServisi.cs        # Hazır havuz dönüştürücü, "Neden Yanlış?" normalleştirme ve dengeli oturum seçimi
 │   ├── YerelPostgresYoneticisi.cs       # Gömülü / taşınabilir PostgreSQL 18 başlatma, initdb ve kapanış yöneticisi
+│   ├── UygulamaIkonu.cs                 # Gömülü uygulama simgesi önbelleği ve tüm formlara ikon uygulama yardımcısı
 │   ├── VeritabaniBaglantisi.cs          # Gömülü mod + appsettings.json + Npgsql merkezi bağlantı yönetimi
 │   ├── SoruServisi.cs                   # PostgreSQL soru havuzu (423+ hazır soru) + ClosedXML (.xlsx/.csv)
 │   ├── BelgeSoruDonusturucu.cs          # Çevrimdışı Word (.docx) ve PDF (.pdf) ayrıştırıcı
@@ -174,7 +189,8 @@ KademeliEgitimPlatformu/
 
 ## 📌 Sürüm Özeti (Changelog)
 
-* **v0.9.6 (Güncel):** Gömülü PostgreSQL 18 uçtan uca kararlılık ve kurulum optimizasyonu — `YerelPostgresYoneticisi` içinde ilk açılışta çift tıklama/`initdb` yarış koşulunu önleyen süreçler arası `Mutex` kilidi, çoklu pencere kapanış koruması ve yol normalleştirmesi; `Program.cs` içine `FontOnbellegi` destekli ilk açılış bekleme penceresi (`ShowDialog`); `Installer/setup.iss` içinde `pgAdmin 4`/`doc`/`include`/`StackBuilder` hariç tutularak kurulum boyutunda **~826 MB (%85)** tasarruf; canlı E2E (soğuk/sıcak açılış, Türkçe/boşluklu yol, port çakışması, eski `postmaster.pid` kurtarma) ve **100/100 xUnit testi** ile doğrulandı.
+* **v1.0.0 (Final — Güncel):** İlk kararlı yayın — çoklu çözünürlüklü (16–256 px, şeffaf köşeli Fluent Design) özel uygulama ve kurulum ikonu (`Assets/app.ico`, `Services/UygulamaIkonu.cs`), tüm formlar ve açılış penceresinde marka bütünlüğü, son kullanıcı tek tıkla kurulum rehberi (`KademeliEgitimPlatformu_Setup_v1.0.0.exe`) ve **101/101 xUnit testi** ile tam doğrulama.
+* **v0.9.6:** Gömülü PostgreSQL 18 uçtan uca kararlılık ve kurulum optimizasyonu — `YerelPostgresYoneticisi` içinde ilk açılışta çift tıklama/`initdb` yarış koşulunu önleyen süreçler arası `Mutex` kilidi, çoklu pencere kapanış koruması ve yol normalleştirmesi; `Program.cs` içine `FontOnbellegi` destekli ilk açılış bekleme penceresi (`ShowDialog`); `Installer/setup.iss` içinde `pgAdmin 4`/`doc`/`include`/`StackBuilder` hariç tutularak kurulum boyutunda **~826 MB (%85)** tasarruf; canlı E2E (soğuk/sıcak açılış, Türkçe/boşluklu yol, port çakışması, eski `postmaster.pid` kurtarma) ve **100/100 xUnit testi** ile doğrulandı.
 * **v0.9.5:** Gömülü / taşınabilir PostgreSQL 18 ve tek tıkla kurulum (`Setup.exe`) altyapısı — `Services/YerelPostgresYoneticisi.cs` ile uygulama dizininde `pgsql\bin` bulunduğunda `%LocalAppData%\KademeliEgitimPlatformu\pgdata` altında sessiz `initdb`/`pg_ctl` başlatma (varsayılan port `5439`, meşgulse otomatik boş yerel port), otomatik `kademeli_egitim` veritabanı ve şema hazırlığı, şifre sihirbazı olmadan doğrudan ana ekrana geçiş ve kapanışta `pg_ctl stop -m fast` temizliği; yönetici izni gerektirmeyen (`PrivilegesRequired=lowest`) Inno Setup betiği (`Installer/setup.iss`), `Installer/publish.ps1`, `Installer/README_SETUP.md`, harici PostgreSQL + GitHub Actions CI/CD tam uyumu ve **100/100 xUnit testi**.
 * **v0.9.2:** Genişletilmiş hazır soru havuzu ve pedagojik geri bildirim entegrasyonu — Ünal Küçük'ün hazırladığı **400 yeni soru** (`Görsel Programlama` 200 + `Veri Tabanları` 200; her seviye için 50 Kolay, 50 Orta, 50 Zor, 50 Ara Sınav) ile toplam **423+ hazır soru** ve **1.200+ pedagojik "Neden Yanlış?" açıklaması** PostgreSQL 18 `meta` sürüm takibiyle (`soruHavuzuSurumu`) mevcut kullanıcı verilerini ezmeden otomatik tohumlanır; `HazirSoruHavuzuServisi` ile şık karıştırma uyumlu açıklama normalleştirme, disiplin dengeli sınav oturumu seçimi (Normal: 15, Ara Sınav / Seviye Geçiş: 10 soru), kod bloğusuz sorularda dinamik sınav yerleşimi, `SoruHavuzuYonetimFormu` Ara Sınav filtresi ve **96/96 xUnit testi**.
 * **v0.9.0:** Release adayı kullanıcı dostu özellik paketi — görsel PostgreSQL 18 ilk kurulum/bağlantı sihirbazı (`VeritabaniAyarFormu` + `Belgelerim\KademeliEgitimPlatformu\appsettings.json`), **Soru Havuzu Yönetimi** (`SoruHavuzuYonetimFormu`: arama, filtre, ekle/düzenle/sil, `.xlsx`/`.csv` dışa aktarma, tek tıkla örnek `.docx`/`.xlsx` şablonu oluşturma), belge önizlemede satır içi hızlı düzeltme (`SoruDuzenleFormu`), sınavdan çıkış onayı, sınav ilerleme çubuğu, Zor Seviye sınavı, 50 açık/koyu temada tam kontrast uyumu ve 86 xUnit testi.
