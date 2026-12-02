@@ -11,7 +11,9 @@
 ; =============================================================================
 
 #define MyAppName "Kademeli Eğitim Platformu"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "Kademeli Eğitim Platformu Ekibi"
 #define MyAppURL "https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu"
 #define MyAppExeName "KademeliEgitimPlatformu.exe"
@@ -24,6 +26,16 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
+VersionInfoVersion={#MyAppVersion}.0
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoProductName={#MyAppName}
+VersionInfoProductVersion={#MyAppVersion}
+VersionInfoDescription={#MyAppName} Taşınabilir Kurulum Paketi
+VersionInfoCopyright=Copyright (c) 2026 {#MyAppPublisher}
+#ifdef SignToolName
+SignTool={#SignToolName}
+SignedUninstaller=yes
+#endif
 ; Yönetici izni veya harici Windows servisi gerektirmeden kullanıcı profiline kurulum yapar.
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\KademeliEgitimPlatformu

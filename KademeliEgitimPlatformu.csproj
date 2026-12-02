@@ -7,12 +7,21 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>KademeliEgitimPlatformu</AssemblyName>
     <RootNamespace>KademeliEgitimPlatformu</RootNamespace>
     <Product>Kademeli Eğitim Platformu</Product>
     <Title>Kademeli Eğitim Platformu</Title>
     <AssemblyTitle>Kademeli Eğitim Platformu</AssemblyTitle>
+    <Authors>Mehmet Aydın, Yağız Domaç, Ünal Küçük, İsmail Can Şal</Authors>
+    <Company>Kademeli Eğitim Platformu Ekibi</Company>
+    <Copyright>Copyright (c) 2026 Kademeli Eğitim Platformu Ekibi</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <Description>Öğretmen ve öğrencilerin her alan için kendi sorularını (.docx, .pdf, .xlsx, .csv) yükleyebildiği, kademeli zorluk seviyeleri ve pedagojik açıklamalarla %100 çevrimdışı çalışan masaüstü eğitim ve sınav platformu.</Description>
   </PropertyGroup>
 

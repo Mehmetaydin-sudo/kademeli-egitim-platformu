@@ -43,7 +43,7 @@ Harici **.NET 8** veya **PostgreSQL 18** kurulumu, yönetici izni (UAC) veya şi
 1. [Releases](https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu/releases) sayfasından **`KademeliEgitimPlatformu_Setup_v1.0.0.exe`** dosyasını indirin ve çalıştırın.
 2. Kurulum tamamlandığında **Kademeli Eğitim Platformu** kısayolundan uygulamayı başlatın.
 3. İlk açılışta gömülü taşınabilir **PostgreSQL 18** veritabanı `%LocalAppData%\KademeliEgitimPlatformu\pgdata` altında otomatik hazırlanır, 423+ hazır soru yüklenir ve doğrudan ana ekran açılır.
-4. Kendi `Setup.exe` paketinizi derlemek için [Installer/README_SETUP.md](Installer/README_SETUP.md) rehberini izleyin.
+4. Kendi `Setup.exe` paketinizi derlemek için [Installer/README_SETUP.md](Installer/README_SETUP.md), Windows 11 Akıllı Uygulama Denetimi (Smart App Control) için dijital kod imzalama kurulumunda ise [Installer/KOD_IMZALAMA_REHBERI.md](Installer/KOD_IMZALAMA_REHBERI.md) ve [SECURITY.md](SECURITY.md) belgelerini inceleyin.
 
 ---
 

@@ -1,0 +1,194 @@
+name: Kurulum Paketi ve Kod İmzalama (Release Installer)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Sürüm numarası (ör. 1.0.1)"
+        required: true
+        default: "1.0.1"
+      postgres_zip_url:
+        description: "Opsiyonel EnterpriseDB PostgreSQL 18 Windows x64 ZIP URL"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  paketle-ve-imzala:
+    name: Setup.exe Derle ve Kod İmzala (Windows x64)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Kaynak kodu çek
+        uses: actions/checkout@v4
+
+      - name: Sürüm numarasını belirle
+        id: surum
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+              $ver = "${{ inputs.version }}".Trim().TrimStart('v', 'V')
+          } else {
+              $ver = "${{ github.ref_name }}".Trim().TrimStart('v', 'V')
+          }
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') {
+              throw "Geçersiz sürüm biçimi: '$ver'. Beklenen biçim: X.Y.Z (ör. 1.0.1)"
+          }
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Hedef sürüm: v$ver"
+
+      - name: .NET 8 kur
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Gömülü PostgreSQL 18 çalışma zamanını hazırla
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $hedef = Join-Path $PWD "Installer\Prerequisites\pgsql"
+          New-Item -ItemType Directory -Path $hedef -Force | Out-Null
+
+          $zipUrl = "${{ inputs.postgres_zip_url }}"
+          if ([string]::IsNullOrWhiteSpace($zipUrl)) {
+              $zipUrl = "${{ vars.POSTGRES_BINARIES_URL }}"
+          }
+
+          $yerelPg18 = "C:\Program Files\PostgreSQL\18"
+          if ([string]::IsNullOrWhiteSpace($zipUrl) -and (Test-Path (Join-Path $yerelPg18 "bin\initdb.exe"))) {
+              Write-Host "Runner üzerindeki yerel PostgreSQL 18 çalışma zamanı kopyalanıyor..."
+              foreach ($alt in @("bin", "lib", "share")) {
+                  Copy-Item -Path (Join-Path $yerelPg18 $alt) -Destination (Join-Path $hedef $alt) -Recurse -Force
+              }
+          } else {
+              if ([string]::IsNullOrWhiteSpace($zipUrl)) {
+                  $zipUrl = "https://get.enterprisedb.com/postgresql/postgresql-18.7-1-windows-x64-binaries.zip"
+              }
+              $zipYolu = Join-Path $env:RUNNER_TEMP "pgsql18.zip"
+              $acmaYolu = Join-Path $env:RUNNER_TEMP "pgsql18_extracted"
+              Write-Host "EnterpriseDB PostgreSQL 18 arşivi indiriliyor: $zipUrl"
+              Invoke-WebRequest -Uri $zipUrl -OutFile $zipYolu
+              Expand-Archive -Path $zipYolu -DestinationPath $acmaYolu -Force
+              foreach ($alt in @("bin", "lib", "share")) {
+                  Copy-Item -Path (Join-Path $acmaYolu "pgsql\$alt") -Destination (Join-Path $hedef $alt) -Recurse -Force
+              }
+              $lisans = Join-Path $acmaYolu "pgsql\server_license.txt"
+              if (Test-Path $lisans) {
+                  Copy-Item -Path $lisans -Destination $hedef -Force
+              }
+          }
+
+          if (-not (Test-Path (Join-Path $hedef "bin\pg_ctl.exe"))) {
+              throw "Gömülü PostgreSQL 18 dosyaları hazırlanamadı."
+          }
+
+      - name: Uygulamayı self-contained (win-x64) olarak yayınla
+        shell: pwsh
+        run: |
+          .\Installer\publish.ps1 -Version "${{ steps.surum.outputs.version }}"
+
+      - name: Azure Trusted Signing ile uygulama dosyalarını imzala (yapılandırıldıysa)
+        if: ${{ secrets.AZURE_TENANT_ID != '' && secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_CLIENT_SECRET != '' && secrets.AZURE_SIGNING_ENDPOINT != '' && secrets.AZURE_SIGNING_ACCOUNT != '' && secrets.AZURE_SIGNING_CERT_PROFILE != '' }}
+        uses: azure/trusted-signing-action@v0.5
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_CERT_PROFILE }}
+          files-folder: Installer/publish
+          files-folder-filter: KademeliEgitimPlatformu.exe,KademeliEgitimPlatformu.dll
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Inno Setup 6 ile Setup.exe derle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $isccCmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+          $iscc = if ($isccCmd) { $isccCmd.Source } else { $null }
+          if (-not $iscc) {
+              $adaylar = @(
+                  "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+                  "C:\Program Files\Inno Setup 6\ISCC.exe"
+              )
+              $iscc = $adaylar | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) {
+              choco install innosetup --no-progress -y
+              $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "/DMyAppVersion=${{ steps.surum.outputs.version }}" Installer\setup.iss
+          if ($LASTEXITCODE -ne 0) {
+              throw "Inno Setup derlemesi başarısız oldu."
+          }
+
+      - name: Azure Trusted Signing ile Setup.exe dosyasını imzala (yapılandırıldıysa)
+        if: ${{ secrets.AZURE_TENANT_ID != '' && secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_CLIENT_SECRET != '' && secrets.AZURE_SIGNING_ENDPOINT != '' && secrets.AZURE_SIGNING_ACCOUNT != '' && secrets.AZURE_SIGNING_CERT_PROFILE != '' }}
+        uses: azure/trusted-signing-action@v0.5
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_CERT_PROFILE }}
+          files-folder: Installer/Output
+          files-folder-filter: "*.exe"
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: İmzasız kurulum paketini artefakt olarak yükle (SignPath ve arşiv için)
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-unsigned
+          path: |
+            Installer/Output/KademeliEgitimPlatformu_Setup_v${{ steps.surum.outputs.version }}.exe
+          retention-days: 7
+
+      - name: SignPath Foundation ile imzala (yapılandırıldıysa)
+        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_SLUG || 'default' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: Installer/SignedOutput
+
+      - name: SHA-256 doğrulama özetlerini oluştur
+        shell: pwsh
+        run: |
+          $ciktiKlasoru = if (Test-Path "Installer/SignedOutput") { "Installer/SignedOutput" } else { "Installer/Output" }
+          $dosyalar = Get-ChildItem -Path $ciktiKlasoru -Filter "*.exe" -Recurse
+          $satirlar = foreach ($d in $dosyalar) {
+              $h = (Get-FileHash -Path $d.FullName -Algorithm SHA256).Hash
+              "$h  $($d.Name)"
+          }
+          $ozetYolu = Join-Path $ciktiKlasoru "SHA256SUMS.txt"
+          [System.IO.File]::WriteAllLines($ozetYolu, $satirlar, [System.Text.UTF8Encoding]::new($false))
+          Get-Content $ozetYolu
+
+      - name: Son kurulum paketini ve SHA256SUMS.txt dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: kademeli-setup-v${{ steps.surum.outputs.version }}
+          path: |
+            Installer/SignedOutput/**
+            Installer/Output/KademeliEgitimPlatformu_Setup_v${{ steps.surum.outputs.version }}.exe
+            Installer/Output/SHA256SUMS.txt
+          if-no-files-found: ignore
