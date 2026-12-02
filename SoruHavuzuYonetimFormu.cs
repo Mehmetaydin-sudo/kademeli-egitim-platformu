@@ -41,6 +41,7 @@ namespace KademeliEgitimPlatformu
         private void ArayuzuOlustur()
         {
             Text = "Soru Havuzu Yönetimi — Kademeli Eğitim Platformu";
+            UygulamaIkonu.Uygula(this);
             AutoScaleMode = AutoScaleMode.Dpi;
             Size = new Size(1220, 740);
             MinimumSize = new Size(940, 600);

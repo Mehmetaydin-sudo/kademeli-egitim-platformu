@@ -40,6 +40,7 @@ namespace KademeliEgitimPlatformu
         private void ArayuzuOlustur()
         {
             Text = "PostgreSQL 18 Bağlantı Kurulumu — Kademeli Eğitim Platformu";
+            UygulamaIkonu.Uygula(this);
             AutoScaleMode = AutoScaleMode.Dpi;
             Size = new Size(560, 485);
             MinimumSize = new Size(500, 440);

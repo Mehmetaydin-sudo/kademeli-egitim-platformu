@@ -17,7 +17,7 @@ namespace KademeliEgitimPlatformu
     /// </summary>
     public partial class Form1 : Form
     {
-        private const string Surum = "v0.9.6";
+        private const string Surum = "v1.0.0";
 
         // Servisler yalnızca ilk ihtiyaç duyulduğunda oluşturulur.
         // Böylece açılışta gereksiz veritabanı ve Roslyn hazırlığı yapılmaz.
@@ -106,6 +106,7 @@ namespace KademeliEgitimPlatformu
         public Form1()
         {
             InitializeComponent();
+            UygulamaIkonu.Uygula(this);
             this.DoubleBuffered = true;
             this.KeyPreview = true;
 

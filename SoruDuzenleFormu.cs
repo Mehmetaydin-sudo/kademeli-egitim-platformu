@@ -41,6 +41,7 @@ namespace KademeliEgitimPlatformu
             Text = soruNo.HasValue
                 ? $"Soru {soruNo.Value} — Hızlı Düzenle"
                 : "Soru Düzenle";
+            UygulamaIkonu.Uygula(this);
             AutoScaleMode = AutoScaleMode.Dpi;
             Size = new Size(860, 740);
             MinimumSize = new Size(720, 620);
