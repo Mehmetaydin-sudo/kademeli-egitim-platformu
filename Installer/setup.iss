@@ -12,7 +12,7 @@
 
 #define MyAppName "Kademeli Eğitim Platformu"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.0.1"
 #endif
 #define MyAppPublisher "Kademeli Eğitim Platformu Ekibi"
 #define MyAppURL "https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu"
@@ -57,7 +57,7 @@ Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 ; Uygulama dosyaları (dotnet publish -c Release -r win-x64 --self-contained true -o Installer/publish)

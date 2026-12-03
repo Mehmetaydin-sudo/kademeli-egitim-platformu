@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using KademeliEgitimPlatformu.Models;
 
 namespace KademeliEgitimPlatformu.Services
 {
@@ -57,6 +59,53 @@ namespace KademeliEgitimPlatformu.Services
             return eksikler.Count == 0
                 ? "Tüm ara sınavlar tamamlandı."
                 : "Eksik ara sınavlar: " + string.Join(", ", eksikler);
+        }
+
+        /// <summary>Disiplin enum değerini arayüzde gösterilecek Türkçe başlığa çevirir.</summary>
+        public static string DisiplinGorunenAdi(DisiplinTuru disiplin) => disiplin switch
+        {
+            DisiplinTuru.GorselProgramlama => "Görsel Programlama",
+            DisiplinTuru.VeriTabanlari => "Veri Tabanları",
+            DisiplinTuru.SiberGuvenlik => "Siber Güvenlik",
+            _ => disiplin.ToString()
+        };
+
+        /// <summary>Kullanıcının mevcut kademe ilerlemesine göre erişebileceği en yüksek zorluk seviyesini döndürür.</summary>
+        public static ZorlukSeviyesi IzinVerilenMaksimumZorluk(IlerlemeDurumu durum)
+        {
+            if (ZorModAcikMi(durum))
+                return ZorlukSeviyesi.Zor;
+
+            if (OrtaModAcikMi(durum))
+                return ZorlukSeviyesi.Orta;
+
+            return ZorlukSeviyesi.Kolay;
+        }
+
+        /// <summary>Kullanıcının açık zorluk aralığını başlıkta göstermek için kısa Türkçe metin döndürür.</summary>
+        public static string ErisilebilirKademeEtiketi(IlerlemeDurumu durum) => IzinVerilenMaksimumZorluk(durum) switch
+        {
+            ZorlukSeviyesi.Zor => "Tüm Seviyeler",
+            ZorlukSeviyesi.Orta => "Kolay–Orta",
+            _ => "Kolay Seviye"
+        };
+
+        /// <summary>
+        /// Normal sınavlarda öğrencinin henüz kilidini açmadığı üst zorluk seviyelerindeki soruları süzer.
+        /// Açık seviyelerde hiç soru yoksa (ör. özel yüklenmiş paket) kullanıcıyı engellememek için tüm listeyi korur.
+        /// </summary>
+        public static List<Soru> ErisilebilirSorulariFiltrele(IReadOnlyList<Soru> sorular, IlerlemeDurumu durum)
+        {
+            ArgumentNullException.ThrowIfNull(sorular);
+            if (sorular.Count == 0)
+                return new List<Soru>();
+
+            ZorlukSeviyesi maksZorluk = IzinVerilenMaksimumZorluk(durum);
+            if (maksZorluk == ZorlukSeviyesi.Zor)
+                return new List<Soru>(sorular);
+
+            List<Soru> erisilebilir = sorular.Where(s => s.Zorluk <= maksZorluk).ToList();
+            return erisilebilir.Count > 0 ? erisilebilir : new List<Soru>(sorular);
         }
     }
 }

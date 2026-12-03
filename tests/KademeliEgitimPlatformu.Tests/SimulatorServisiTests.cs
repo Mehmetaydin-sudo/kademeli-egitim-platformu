@@ -116,5 +116,54 @@ namespace KademeliEgitimPlatformu.Tests
             Assert.Contains("DERLEME BAŞARILI", basarili);
             Assert.Contains("DERLEME BAŞARISIZ", basarisiz);
         }
+
+        [Fact]
+        public void VarsayilanGorevDogrula_DuzeltilmisYetkiKontrol_BasariliDoner()
+        {
+            const string duzeltilmis =
+                "using System;\n" +
+                "public class Test\n" +
+                "{\n" +
+                "    public void YetkiKontrol(int kullaniciRol)\n" +
+                "    {\n" +
+                "        int adminRol = 1;\n" +
+                "        if (kullaniciRol == adminRol)\n" +
+                "        {\n" +
+                "            Console.WriteLine(\"OK\");\n" +
+                "        }\n" +
+                "    }\n" +
+                "}";
+
+            (bool cozuldu, string mesaj) = _servis.VarsayilanGorevDogrula(duzeltilmis);
+
+            Assert.True(cozuldu, mesaj);
+        }
+
+        [Fact]
+        public void VarsayilanGorevDogrula_BosSinifYazilarakAtlatilamaz()
+        {
+            (bool cozuldu, string mesaj) = _servis.VarsayilanGorevDogrula("public class A { }");
+
+            Assert.False(cozuldu);
+            Assert.Contains("YetkiKontrol", mesaj);
+        }
+
+        [Fact]
+        public void VarsayilanGorevDogrula_NoktaliVirgulTuzagiKalirsa_Reddedilir()
+        {
+            const string tuzakli =
+                "public void YetkiKontrol(int kullaniciRol)\n" +
+                "{\n" +
+                "    int adminRol = 1;\n" +
+                "    if (kullaniciRol == adminRol);\n" +
+                "    {\n" +
+                "    }\n" +
+                "}";
+
+            (bool cozuldu, string mesaj) = _servis.VarsayilanGorevDogrula(tuzakli);
+
+            Assert.False(cozuldu);
+            Assert.Contains("noktalı virgül", mesaj, StringComparison.OrdinalIgnoreCase);
+        }
     }
 }
