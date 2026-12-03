@@ -132,7 +132,8 @@ namespace KademeliEgitimPlatformu
             _tmrCalismaSuresi.Interval = 60000;
             _tmrCalismaSuresi.Tick += (_, _) =>
             {
-                if (IsDisposed) return;
+                if (IsDisposed || !Visible || WindowState == FormWindowState.Minimized || Form.ActiveForm is null)
+                    return;
 
                 string bugun = DateTime.Today.ToString("yyyy-MM-dd");
                 GunlukPerformans? kayit = _aktifTercih.HaftalikGecmis.FirstOrDefault(g => g.TarihAnahtari == bugun);
@@ -1299,6 +1300,9 @@ namespace KademeliEgitimPlatformu
         private void CanliUygula()
         {
             _anaMenuKirli = true;
+            if (!_sinavDevamEdiyor)
+                _sinavHazir = false;
+            _simulatorHazir = false;
             Kisisellestirme.TemayiFormUzerineUygula(this, _pnlSidebar, _pnlIcerikAlani, _pnlKisisellestirme, _aktifTercih);
             SidebarAktifButonlariniGuncelle(_aktifEkranKodu);
             TumProfilVerileriniYenile();

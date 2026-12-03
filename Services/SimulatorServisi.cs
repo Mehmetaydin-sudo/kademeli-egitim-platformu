@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace KademeliEgitimPlatformu.Services
 {
@@ -111,6 +112,51 @@ namespace KademeliEgitimPlatformu.Services
                 return TekHata("ANALİZ", "Kod analiz edilemedi: " + ex.Message,
                     "Kodun geçerli bir C# bloğu olduğundan emin olun.", 1, 1);
             }
+        }
+
+        /// <summary>
+        /// Varsayılan "YetkiKontrol" simülatör görevinin gerçekten çözüldüğünü Roslyn sözdizimi ağacı
+        /// üzerinden doğrular: metot korunmalı, if koşulunda karşılaştırma (==) kullanılmalı ve
+        /// if gövdesinde boş noktalı virgül (;) tuzağı bulunmamalıdır.
+        /// </summary>
+        public (bool Cozuldu, string Mesaj) VarsayilanGorevDogrula(string? kod, SimulatorSonucu? oncedenDerlenen = null)
+        {
+            SimulatorSonucu sonuc = oncedenDerlenen ?? Derle(kod);
+            if (!sonuc.Basarili || string.IsNullOrWhiteSpace(kod))
+                return (false, "Görev henüz tamamlanmadı: önce derleme hatalarını giderin.");
+
+            bool sarmalandi = !TipBildirimi.IsMatch(kod) && !KullanimBildirimi.IsMatch(kod);
+            string kaynak = sarmalandi
+                ? "public class SimulatorKabi\n{\n" + kod + "\n}"
+                : kod;
+
+            SyntaxNode kok = CSharpSyntaxTree.ParseText(
+                kaynak,
+                new CSharpParseOptions(LanguageVersion.Latest)).GetRoot();
+
+            MethodDeclarationSyntax? metot = kok
+                .DescendantNodes()
+                .OfType<MethodDeclarationSyntax>()
+                .FirstOrDefault(m => string.Equals(m.Identifier.Text, "YetkiKontrol", StringComparison.Ordinal));
+
+            if (metot is null)
+                return (false, "Görev doğrulanamadı: 'YetkiKontrol' metodunu silmeden mevcut hatayı düzeltin.");
+
+            var ifBloklari = metot.DescendantNodes().OfType<IfStatementSyntax>().ToList();
+            if (ifBloklari.Count == 0)
+                return (false, "Görev doğrulanamadı: 'YetkiKontrol' içinde yetki karşılaştırması yapan 'if' bloğu bulunamadı.");
+
+            if (ifBloklari.Any(i => i.Statement is EmptyStatementSyntax))
+                return (false, "Görev doğrulanamadı: 'if (...)' sonundaki gizli noktalı virgül (;) tuzağını kaldırın.");
+
+            bool esitlikKontroluVar = ifBloklari.Any(i =>
+                i.Condition.DescendantNodesAndSelf().OfType<BinaryExpressionSyntax>()
+                    .Any(b => b.IsKind(SyntaxKind.EqualsExpression)));
+
+            if (!esitlikKontroluVar)
+                return (false, "Görev doğrulanamadı: 'if' koşulunda atama (=) yerine eşitlik karşılaştırması (==) kullanın.");
+
+            return (true, "Görev başarıyla doğrulandı: YetkiKontrol içindeki iki gizli tuzak da temizlendi.");
         }
 
         /// <summary>Sonucu arayüzde gösterilecek Türkçe metne çevirir.</summary>

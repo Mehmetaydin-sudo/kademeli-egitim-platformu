@@ -197,18 +197,15 @@ namespace KademeliEgitimPlatformu
                 Button btn = new()
                 {
                     Font = FontOnbellegi.Al("Segoe UI", 11.5f),
-                    BackColor = Color.FromArgb(24, 34, 52),
-                    ForeColor = Color.White,
                     FlatStyle = FlatStyle.Flat,
                     TextAlign = ContentAlignment.MiddleLeft,
                     Padding = new Padding(18, 0, 0, 0),
                     Dock = DockStyle.Fill,
                     Margin = new Padding(0, 4, 0, 4),
-                    Cursor = Cursors.Hand
+                    Cursor = Cursors.Hand,
+                    Tag = "SabitRenk"
                 };
-                btn.FlatAppearance.BorderColor = Color.FromArgb(51, 65, 85);
-                btn.FlatAppearance.BorderSize = 1;
-                btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(38, 52, 77);
+                SinavSecenekVarsayilanStiliniUygula(btn);
                 btn.Click += (s, e) => SecenekSecildi(secenekIndex);
 
                 _secenekButonlari[i] = btn;
@@ -314,6 +311,13 @@ namespace KademeliEgitimPlatformu
                 return;
             }
 
+            if (!zorluk.HasValue)
+            {
+                IlerlemeDurumu mevcutDurum = MevcutIlerleme();
+                sorular = KademeServisi.ErisilebilirSorulariFiltrele(sorular, mevcutDurum);
+                baslik = $"{baslik} ({KademeServisi.ErisilebilirKademeEtiketi(mevcutDurum)})";
+            }
+
             SinaviBaslatInternal(sorular, baslik, disiplin, zorluk);
         }
 
@@ -323,6 +327,9 @@ namespace KademeliEgitimPlatformu
         /// </summary>
         private void AraSinaviBaslat(DisiplinTuru disiplin)
         {
+            if (!SinavdanCikisOnayiAl())
+                return;
+
             List<Soru> sorular;
             try
             {
@@ -354,7 +361,7 @@ namespace KademeliEgitimPlatformu
             _aktifSinavDisiplini = disiplin;
             _aktifZorluk = null;
 
-            SinaviBaslatInternal(sorular, $"{disiplin} — Ara Sınav", disiplin, null);
+            SinaviBaslatInternal(sorular, $"{KademeServisi.DisiplinGorunenAdi(disiplin)} — Ara Sınav", disiplin, null);
         }
 
         /// <summary>
@@ -364,6 +371,8 @@ namespace KademeliEgitimPlatformu
         /// </summary>
         private void SeviyeGecisAraSinaviniBaslat(ZorlukSeviyesi hedefZorluk)
         {
+            if (!SinavdanCikisOnayiAl())
+                return;
             List<Soru> sorular;
             try
             {
@@ -414,7 +423,7 @@ namespace KademeliEgitimPlatformu
             {
                 MessageBox.Show(
                     "Bu seçimde henüz soru bulunamadı.\n\n" +
-                    $"Disiplin: {(disiplin?.ToString() ?? "Tümü")}\n" +
+                    $"Disiplin: {(disiplin.HasValue ? KademeServisi.DisiplinGorunenAdi(disiplin.Value) : "Tümü")}\n" +
                     $"Zorluk: {(zorluk?.ToString() ?? "Tümü")}\n\n" +
                     "Soru havuzunu Word (.docx), PDF (.pdf), Excel (.xlsx) veya .csv içe aktarımıyla genişletebilirsiniz.",
                     "Soru Bulunamadı",
@@ -550,8 +559,7 @@ namespace KademeliEgitimPlatformu
             for (int i = 0; i < 4; i++)
             {
                 _secenekButonlari[i].Text = $"{harfler[i]})  {gorunum.Secenekler[i]}";
-                _secenekButonlari[i].BackColor = Color.FromArgb(24, 34, 52);
-                _secenekButonlari[i].FlatAppearance.BorderColor = Color.FromArgb(51, 65, 85);
+                SinavSecenekVarsayilanStiliniUygula(_secenekButonlari[i]);
                 _secenekButonlari[i].Enabled = true;
             }
 
@@ -580,6 +588,7 @@ namespace KademeliEgitimPlatformu
             _btnIpucuKullan.Enabled = false;
 
             _secenekButonlari[gorunum.DogruSecenekIndex].BackColor = Color.FromArgb(20, 83, 45);
+            _secenekButonlari[gorunum.DogruSecenekIndex].ForeColor = Color.White;
             _secenekButonlari[gorunum.DogruSecenekIndex].FlatAppearance.BorderColor = Color.FromArgb(34, 197, 94);
 
             if (dogruMu)
@@ -593,6 +602,7 @@ namespace KademeliEgitimPlatformu
             else
             {
                 _secenekButonlari[secilenIndex].BackColor = Color.FromArgb(69, 26, 26);
+                _secenekButonlari[secilenIndex].ForeColor = Color.White;
                 _secenekButonlari[secilenIndex].FlatAppearance.BorderColor = Color.FromArgb(239, 68, 68);
 
                 _pnlNedenYanlis.BackColor = Color.FromArgb(43, 27, 23);
@@ -618,6 +628,20 @@ namespace KademeliEgitimPlatformu
             _btnSonrakiSoru.Visible = true;
         }
 
+        private void SinavSecenekVarsayilanStiliniUygula(Button btn)
+        {
+            TemaPaleti tema = AktifTema;
+            bool acikTema = KisisellestirmeServisi.ParlakMi(tema.ArkaPlan);
+
+            btn.BackColor = acikTema ? tema.Kart : Color.FromArgb(24, 34, 52);
+            btn.ForeColor = acikTema ? tema.Yazi : Color.White;
+            btn.FlatAppearance.BorderColor = acikTema ? Color.FromArgb(180, 190, 205) : Color.FromArgb(51, 65, 85);
+            btn.FlatAppearance.BorderSize = 1;
+            btn.FlatAppearance.MouseOverBackColor = acikTema
+                ? Color.FromArgb(226, 232, 240)
+                : Color.FromArgb(38, 52, 77);
+        }
+
         private void IpucuKullan_Click(object? sender, EventArgs e)
         {
             if (_ipucuJetonu <= 0)
@@ -630,15 +654,26 @@ namespace KademeliEgitimPlatformu
                 return;
 
             int dogruIndex = _gorunumler[_mevcutSoruIndex].DogruSecenekIndex;
-            int elenen = 0;
+            var elenebilirIndeksler = new List<int>(3);
             for (int i = 0; i < 4; i++)
             {
-                if (i != dogruIndex && _secenekButonlari[i].Enabled && elenen < 2)
-                {
-                    _secenekButonlari[i].Enabled = false;
-                    _secenekButonlari[i].Text += "  [İpucu ile Elendi]";
-                    elenen++;
-                }
+                if (i != dogruIndex && _secenekButonlari[i].Enabled)
+                    elenebilirIndeksler.Add(i);
+            }
+
+            // Yanlış şıkları rastgele sırayla karıştırıp en fazla 2 tanesini ele (tahmin edilebilirliği kaldır).
+            for (int i = elenebilirIndeksler.Count - 1; i > 0; i--)
+            {
+                int j = Random.Shared.Next(i + 1);
+                (elenebilirIndeksler[i], elenebilirIndeksler[j]) = (elenebilirIndeksler[j], elenebilirIndeksler[i]);
+            }
+
+            int elenecekAdet = Math.Min(2, elenebilirIndeksler.Count);
+            for (int k = 0; k < elenecekAdet; k++)
+            {
+                int idx = elenebilirIndeksler[k];
+                _secenekButonlari[idx].Enabled = false;
+                _secenekButonlari[idx].Text += "  [İpucu ile Elendi]";
             }
 
             _ipucuJetonu--;

@@ -20,6 +20,12 @@ namespace KademeliEgitimPlatformu
         private Label _lblSimBeceriGorsel = new();
         private Label _lblSimBeceriVeri = new();
         private Label _lblSimBeceriSiber = new();
+        private Label _lblSimRozetHata = new();
+        private Label _lblSimRozetKararli = new();
+        private Label _lblSimRozetSql = new();
+        private Label _lblSimRozetSiber = new();
+
+        private const string SimulatorGorevOlayAnahtari = "SIM_GOREV_YETKIKONTROL";
 
         private const string VarsayilanSimulatorKodu =
             "// GÖREV: Aşağıdaki 2 gizli syntax hatasını düzeltin:\n" +
@@ -262,20 +268,26 @@ namespace KademeliEgitimPlatformu
 
             rozetIzgara.Controls.Add(RozetKarti(
                 "🔍 Hata Avcısı",
-                _simulatorOduluAlindi ? "Kazanıldı — gizli tuzakları buldu." : "Gizli syntax tuzaklarını buldu.",
-                Color.FromArgb(239, 68, 68)), 0, 0);
+                string.Empty,
+                Color.FromArgb(239, 68, 68),
+                out _lblSimRozetHata), 0, 0);
             rozetIzgara.Controls.Add(RozetKarti(
                 "🛠️ Kararlı Geliştirici",
-                "%100 çevrimdışı modülleri tamamladı.",
-                Color.FromArgb(245, 158, 11)), 1, 0);
+                string.Empty,
+                Color.FromArgb(245, 158, 11),
+                out _lblSimRozetKararli), 1, 0);
             rozetIzgara.Controls.Add(RozetKarti(
                 "🗄️ SQL Ustası",
-                "İlişkisel sorgu testlerini geçti.",
-                Color.FromArgb(56, 189, 248)), 0, 1);
+                string.Empty,
+                Color.FromArgb(56, 189, 248),
+                out _lblSimRozetSql), 0, 1);
             rozetIzgara.Controls.Add(RozetKarti(
                 "🛡️ Siber Muhafız",
-                "Hash ve güvenli kodlama barajını aştı.",
-                Color.FromArgb(34, 197, 94)), 1, 1);
+                string.Empty,
+                Color.FromArgb(34, 197, 94),
+                out _lblSimRozetSiber), 1, 1);
+
+            RozetDurumlariniGuncelle();
 
             Button btnKarneIndir = new()
             {
@@ -310,7 +322,7 @@ namespace KademeliEgitimPlatformu
             _pnlSimulatorVeKarne.ResumeLayout(true);
         }
 
-        private Panel RozetKarti(string ad, string aciklama, Color renk)
+        private Panel RozetKarti(string ad, string aciklama, Color renk, out Label aciklamaEtiketi)
         {
             TemaPaleti tema = AktifTema;
             Panel p = CerceveliPanelOlustur(renk, tema.ArkaPlan, 1);
@@ -334,7 +346,32 @@ namespace KademeliEgitimPlatformu
             };
             p.Controls.Add(l2);
             p.Controls.Add(l1);
+            aciklamaEtiketi = l2;
             return p;
+        }
+
+        private void RozetDurumlariniGuncelle()
+        {
+            IlerlemeDurumu durum = MevcutIlerleme();
+            bool kararliKazanildi = KademeServisi.ZorModAcikMi(durum);
+            bool sqlKazanildi = durum.VeriTabaniAraSinavGecti || durum.VeriTabaniBasari >= KademeServisi.OrtaModBaraji;
+            bool siberKazanildi = durum.SiberAraSinavGecti || durum.SiberBasari >= KademeServisi.OrtaModBaraji;
+
+            _lblSimRozetHata.Text = _simulatorOduluAlindi
+                ? "✓ Kazanıldı — YetkiKontrol içindeki gizli tuzaklar temizlendi."
+                : "🔒 Kilitli — YetkiKontrol görevindeki 2 gizli tuzağı düzeltin.";
+
+            _lblSimRozetKararli.Text = kararliKazanildi
+                ? "✓ Kazanıldı — Tüm kademe geçiş barajları aşıldı."
+                : $"🔒 Kilitli — Ara sınavları tamamlayıp Zor Mod kilidini açın ({KademeServisi.GecilenAraSinavSayisi(durum)}/3).";
+
+            _lblSimRozetSql.Text = sqlKazanildi
+                ? "✓ Kazanıldı — İlişkisel sorgu ve veri tabanı barajı aşıldı."
+                : $"🔒 Kilitli — Veri Tabanları ara sınavını geçin veya %{KademeServisi.OrtaModBaraji} başarıya ulaşın.";
+
+            _lblSimRozetSiber.Text = siberKazanildi
+                ? "✓ Kazanıldı — Güvenli kodlama ve siber güvenlik barajı aşıldı."
+                : $"🔒 Kilitli — Siber Güvenlik ara sınavını geçin veya %{KademeServisi.OrtaModBaraji} başarıya ulaşın.";
         }
 
         private async void SimulatorAnalizEt_Click(object? sender, EventArgs e)
@@ -351,32 +388,54 @@ namespace KademeliEgitimPlatformu
                 _txtSimulatorSonuc.BackColor = Color.FromArgb(19, 27, 46);
                 _txtSimulatorSonuc.ForeColor = Color.FromArgb(148, 163, 184);
 
-                // Derleme arka planda yapılır; analiz süresince arayüz donmaz.
-                SimulatorSonucu sonuc = await Task.Run(() => Simulator.Derle(kod));
+                // Derleme ve görev doğrulaması arka planda yapılır; analiz süresince arayüz donmaz.
+                (SimulatorSonucu sonuc, (bool Cozuldu, string Mesaj) gorevDurumu) = await Task.Run(() =>
+                {
+                    SimulatorSonucu derlemeSonucu = Simulator.Derle(kod);
+                    return (derlemeSonucu, Simulator.VarsayilanGorevDogrula(kod, derlemeSonucu));
+                });
 
                 _simulatorSonucOnbellek = SimulatorServisi.RaporMetni(sonuc);
 
-                if (sonuc.Basarili)
+                if (sonuc.Basarili && gorevDurumu.Cozuldu)
                 {
                     _simulatorSonucArka = Color.FromArgb(20, 50, 35);
                     _simulatorSonucYazi = Color.FromArgb(74, 222, 128);
+                    _simulatorSonucOnbellek += "\n\n✓ " + gorevDurumu.Mesaj;
 
+                    bool ilkKezOdullendirildi = false;
                     if (!_simulatorOduluAlindi)
                     {
                         _simulatorOduluAlindi = true;
+                        ilkKezOdullendirildi = true;
                         _siberBasari = Math.Min(100, _siberBasari + 25);
                         KaliciIlerlemeyiKaydet();
 
                         _simulatorSonucOnbellek +=
-                            "\n\n🏆 'Hata Avcısı' rozeti kazanıldı! Siber Güvenlik yetkinliğine +25 puan eklendi.";
+                            "\n🏆 'Hata Avcısı' rozeti kazanıldı! Siber Güvenlik yetkinliğine +25 puan eklendi.";
                     }
 
-                    OyunEtkinligiKaydet(
-                        string.Empty,
-                        "Kod Simülatörü görevi hatasız derlendi",
-                        kazanilanXp: 35,
-                        cozulenSoruSayisi: 1,
-                        dersKodu: "SIM");
+                    bool xpZatenAlindi = _aktifTercih.OdullendirilenOlaylar.Contains(SimulatorGorevOlayAnahtari);
+                    if (!xpZatenAlindi)
+                    {
+                        OyunEtkinligiKaydet(
+                            SimulatorGorevOlayAnahtari,
+                            "Kod Simülatörü görevi hatasız doğrulandı",
+                            kazanilanXp: 35,
+                            cozulenSoruSayisi: 1,
+                            dersKodu: "SIM");
+                    }
+                    else if (!ilkKezOdullendirildi)
+                    {
+                        _simulatorSonucOnbellek +=
+                            "\nℹ️ Bu görevin XP ve rozet ödülü daha önce kazanıldı (tekrar pratik olarak doğrulandı).";
+                    }
+                }
+                else if (sonuc.Basarili)
+                {
+                    _simulatorSonucArka = Color.FromArgb(55, 42, 16);
+                    _simulatorSonucYazi = Color.FromArgb(253, 224, 71);
+                    _simulatorSonucOnbellek += "\n\n⚠️ " + gorevDurumu.Mesaj;
                 }
                 else
                 {
@@ -414,6 +473,7 @@ namespace KademeliEgitimPlatformu
             _lblSimBeceriGorsel.Text = $"• Görsel Programlama Yetkinliği: %{_gorselBasari}";
             _lblSimBeceriVeri.Text = $"• Veri Tabanları Yetkinliği: %{_veriTabaniBasari}";
             _lblSimBeceriSiber.Text = $"• Siber Güvenlik Yetkinliği: %{_siberBasari}   |   🔑 İpucu Jetonu: {_ipucuJetonu}";
+            RozetDurumlariniGuncelle();
         }
 
         private void KarneIndir_Click(object? sender, EventArgs e)
