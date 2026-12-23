@@ -192,3 +192,38 @@ jobs:
             Installer/Output/KademeliEgitimPlatformu_Setup_v${{ steps.surum.outputs.version }}.exe
             Installer/Output/SHA256SUMS.txt
           if-no-files-found: ignore
+
+      - name: GitHub Release oluştur ve kurulum paketini ekle
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $etiket = "${{ github.ref_name }}"
+          $ciktiKlasoru = if (Test-Path "Installer/SignedOutput") { "Installer/SignedOutput" } else { "Installer/Output" }
+          $kurulumDosyasi = Get-ChildItem -Path $ciktiKlasoru -Filter "*.exe" -Recurse | Select-Object -First 1
+          $ozetDosyasi = Join-Path $ciktiKlasoru "SHA256SUMS.txt"
+
+          if (-not $kurulumDosyasi) {
+              throw "Release'e eklenecek Setup.exe dosyası bulunamadı."
+          }
+
+          $varliklar = @($kurulumDosyasi.FullName)
+          if (Test-Path $ozetDosyasi) {
+              $varliklar += (Resolve-Path $ozetDosyasi).Path
+          }
+
+          gh release view $etiket *> $null
+          if ($LASTEXITCODE -eq 0) {
+              Write-Host "Mevcut $etiket sürümüne varlıklar yükleniyor..."
+              gh release upload $etiket @varliklar --clobber
+          } else {
+              Write-Host "Yeni GitHub Release oluşturuluyor: $etiket"
+              gh release create $etiket @varliklar `
+                  --title "Kademeli Eğitim Platformu $etiket" `
+                  --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) {
+              throw "GitHub Release oluşturma/yükleme işlemi başarısız oldu."
+          }

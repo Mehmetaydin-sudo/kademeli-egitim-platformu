@@ -10,7 +10,7 @@ Kademeli Eğitim Platformu; öğrencilerin konuları ezberlemek yerine sıfırda
 
 - Öğretmenler ve eğitmenler mevcut ders notlarını veya testlerini ekstra teknik formatla uğraşmadan (`.docx`, `.pdf`, `.xlsx`, `.csv`) platforma aktarabilir.
 - Öğrenciler internet bağlantısına ihtiyaç duymadan kendi bilgisayarlarında kademeli sınavlara girer, yanlış yaptıkları sorularda hatanın sebebini anında öğrenir ve performans karneleriyle eksik konularını takip eder.
-- İlk kurulumda veritabanına **423+ hazır soru** (Görsel Programlama 200, Veri Tabanları 200, Siber Güvenlik ve çekirdek kod soruları) ve her yanlış şık için pedagojik **"Neden Yanlış?"** açıklamaları otomatik olarak yüklenir.
+- İlk kurulumda veritabanına **623+ hazır soru** (Görsel Programlama 200, Veri Tabanları 200, Siber Güvenlik 200 ve çekirdek kod soruları) ve her yanlış şık için pedagojik **"Neden Yanlış?"** açıklamaları otomatik olarak yüklenir.
 
 ---
 
@@ -40,9 +40,9 @@ Kademeli Eğitim Platformu; öğrencilerin konuları ezberlemek yerine sıfırda
 ### ⚡ Son Kullanıcı İçin Tek Tıkla Kurulum (Önerilen)
 Harici **.NET 8** veya **PostgreSQL 18** kurulumu, yönetici izni (UAC) veya şifre yapılandırması **gerektirmez**:
 
-1. [Releases](https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu/releases) sayfasından **`KademeliEgitimPlatformu_Setup_v1.0.0.exe`** dosyasını indirin ve çalıştırın.
+1. [Releases](https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu/releases) sayfasından **`KademeliEgitimPlatformu_Setup_v1.0.1.exe`** dosyasını indirin ve çalıştırın.
 2. Kurulum tamamlandığında **Kademeli Eğitim Platformu** kısayolundan uygulamayı başlatın.
-3. İlk açılışta gömülü taşınabilir **PostgreSQL 18** veritabanı `%LocalAppData%\KademeliEgitimPlatformu\pgdata` altında otomatik hazırlanır, 423+ hazır soru yüklenir ve doğrudan ana ekran açılır.
+3. İlk açılışta gömülü taşınabilir **PostgreSQL 18** veritabanı `%LocalAppData%\KademeliEgitimPlatformu\pgdata` altında otomatik hazırlanır, 623+ hazır soru yüklenir ve doğrudan ana ekran açılır.
 4. Kendi `Setup.exe` paketinizi derlemek için [Installer/README_SETUP.md](Installer/README_SETUP.md), Windows 11 Akıllı Uygulama Denetimi (Smart App Control) için dijital kod imzalama kurulumunda ise [Installer/KOD_IMZALAMA_REHBERI.md](Installer/KOD_IMZALAMA_REHBERI.md) ve [SECURITY.md](SECURITY.md) belgelerini inceleyin.
 
 ---
@@ -163,12 +163,13 @@ KademeliEgitimPlatformu/
 ├── Services/
 │   ├── SoruHavuzu/
 │   │   ├── GorselProgramlamaSorulari.cs # 200 Görsel Programlama sorusu (Kolay/Orta/Zor/Ara Sınav)
-│   │   └── VeriTabaniSorulari.cs        # 200 Veri Tabanları sorusu (Kolay/Orta/Zor/Ara Sınav)
+│   │   ├── VeriTabaniSorulari.cs        # 200 Veri Tabanları sorusu (Kolay/Orta/Zor/Ara Sınav)
+│   │   └── SiberGuvenlikSorulari.cs     # 200 Siber Güvenlik sorusu (Kolay/Orta/Zor/Ara Sınav)
 │   ├── HazirSoruHavuzuServisi.cs        # Hazır havuz dönüştürücü, "Neden Yanlış?" normalleştirme ve dengeli oturum seçimi
 │   ├── YerelPostgresYoneticisi.cs       # Gömülü / taşınabilir PostgreSQL 18 başlatma, initdb ve kapanış yöneticisi
 │   ├── UygulamaIkonu.cs                 # Gömülü uygulama simgesi önbelleği ve tüm formlara ikon uygulama yardımcısı
 │   ├── VeritabaniBaglantisi.cs          # Gömülü mod + appsettings.json + Npgsql merkezi bağlantı yönetimi
-│   ├── SoruServisi.cs                   # PostgreSQL soru havuzu (423+ hazır soru) + ClosedXML (.xlsx/.csv)
+│   ├── SoruServisi.cs                   # PostgreSQL soru havuzu (623+ hazır soru) + ClosedXML (.xlsx/.csv)
 │   ├── BelgeSoruDonusturucu.cs          # Çevrimdışı Word (.docx) ve PDF (.pdf) ayrıştırıcı
 │   ├── SoruDogrulayici.cs               # Merkezi soru alan/şık/cevap doğrulama kuralları
 │   ├── KademeServisi.cs                 # Kademeli seviye geçiş ve başarı barajı kuralları
@@ -189,7 +190,7 @@ KademeliEgitimPlatformu/
 
 ## 📌 Sürüm Özeti (Changelog)
 
-* **v1.0.1 (Güncel):** Hata düzeltme ve kararlılık güncellemesi — `SimulatorServisi.VarsayilanGorevDogrula` ile Roslyn sözdizimi ağacı üzerinden gerçek görev doğrulaması, simülatörde tek seferlik XP olay kilidi (`SIM_GOREV_YETKIKONTROL`) ve gerçek ilerlemeye bağlı dinamik rozet kartları; `KademeServisi` ile normal/karma sınavlarda kademe kilidine uygun zorluk süzmesi ve Türkçe disiplin başlıkları; sınav şıklarında açık/koyu tema uyumluluğu ve rastgele 2 yanlış şık elemesi; pencere arka planda/simge durumundayken duraklayan çalışma süresi sayacı; kurulumda varsayılan işaretli masaüstü kısayolu ve **109/109 xUnit testi**.
+* **v1.0.1 (Güncel):** Siber Güvenlik 200 soruluk hazır soru havuzu, hata düzeltme ve kararlılık güncellemesi — `Services/SoruHavuzu/SiberGuvenlikSorulari.cs` ile 200 yeni Siber Güvenlik sorusu (50 Kolay, 50 Orta, 50 Zor, 50 Ara Sınav + 600 pedagojik "Neden Yanlış?" açıklaması), toplam **623+ hazır soru** ve `soruHavuzuSurumu: 3` otomatik veritabanı tohumlaması; `SimulatorServisi.VarsayilanGorevDogrula` ile Roslyn sözdizimi ağacı üzerinden gerçek görev doğrulaması, simülatörde tek seferlik XP olay kilidi (`SIM_GOREV_YETKIKONTROL`) ve gerçek ilerlemeye bağlı dinamik rozet kartları; `KademeServisi` ile normal/karma sınavlarda kademe kilidine uygun zorluk süzmesi ve Türkçe disiplin başlıkları; sınav şıklarında açık/koyu tema uyumluluğu ve rastgele 2 yanlış şık elemesi; pencere arka planda/simge durumundayken duraklayan çalışma süresi sayacı; kurulumda varsayılan işaretli masaüstü kısayolu, otomatik GitHub Release yayınlama ve **110/110 xUnit testi**.
 * **v1.0.0:** İlk kararlı yayın — çoklu çözünürlüklü (16–256 px, şeffaf köşeli Fluent Design) özel uygulama ve kurulum ikonu (`Assets/app.ico`, `Services/UygulamaIkonu.cs`), tüm formlar ve açılış penceresinde marka bütünlüğü, son kullanıcı tek tıkla kurulum rehberi (`KademeliEgitimPlatformu_Setup_v1.0.0.exe`) ve **101/101 xUnit testi** ile tam doğrulama.
 * **v0.9.6:** Gömülü PostgreSQL 18 uçtan uca kararlılık ve kurulum optimizasyonu — `YerelPostgresYoneticisi` içinde ilk açılışta çift tıklama/`initdb` yarış koşulunu önleyen süreçler arası `Mutex` kilidi, çoklu pencere kapanış koruması ve yol normalleştirmesi; `Program.cs` içine `FontOnbellegi` destekli ilk açılış bekleme penceresi (`ShowDialog`); `Installer/setup.iss` içinde `pgAdmin 4`/`doc`/`include`/`StackBuilder` hariç tutularak kurulum boyutunda **~826 MB (%85)** tasarruf; canlı E2E (soğuk/sıcak açılış, Türkçe/boşluklu yol, port çakışması, eski `postmaster.pid` kurtarma) ve **100/100 xUnit testi** ile doğrulandı.
 * **v0.9.5:** Gömülü / taşınabilir PostgreSQL 18 ve tek tıkla kurulum (`Setup.exe`) altyapısı — `Services/YerelPostgresYoneticisi.cs` ile uygulama dizininde `pgsql\bin` bulunduğunda `%LocalAppData%\KademeliEgitimPlatformu\pgdata` altında sessiz `initdb`/`pg_ctl` başlatma (varsayılan port `5439`, meşgulse otomatik boş yerel port), otomatik `kademeli_egitim` veritabanı ve şema hazırlığı, şifre sihirbazı olmadan doğrudan ana ekrana geçiş ve kapanışta `pg_ctl stop -m fast` temizliği; yönetici izni gerektirmeyen (`PrivilegesRequired=lowest`) Inno Setup betiği (`Installer/setup.iss`), `Installer/publish.ps1`, `Installer/README_SETUP.md`, harici PostgreSQL + GitHub Actions CI/CD tam uyumu ve **100/100 xUnit testi**.

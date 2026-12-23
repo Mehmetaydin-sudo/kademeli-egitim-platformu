@@ -3,7 +3,7 @@ using System;
 namespace KademeliEgitimPlatformu.Models
 {
     /// <summary>
-    /// Hazır soru havuzu sınıflarından (Görsel Programlama ve Veri Tabanları)
+    /// Hazır soru havuzu sınıflarından (Görsel Programlama, Veri Tabanları ve Siber Güvenlik)
     /// gelen ham soru ve "Neden Yanlış?" pedagojik açıklama kaydını temsil eder.
     /// Platformun ana <see cref="Soru"/> varlığıyla isim çakışmasını önlemek için ayrılmıştır.
     /// </summary>

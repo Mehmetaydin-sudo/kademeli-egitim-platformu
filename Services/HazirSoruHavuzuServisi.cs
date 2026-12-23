@@ -8,7 +8,7 @@ using KademeliEgitimPlatformu.Services.SoruHavuzu;
 namespace KademeliEgitimPlatformu.Services
 {
     /// <summary>
-    /// Hazır soru havuzu dosyalarını (Görsel Programlama 200 soru + Veri Tabanları 200 soru)
+    /// Hazır soru havuzu dosyalarını (Görsel Programlama 200 + Veri Tabanları 200 + Siber Güvenlik 200 soru)
     /// platformun <see cref="Soru"/> modeline dönüştürür ve "Neden Yanlış?" pedagojik
     /// açıklama eşleme/normalleştirme kurallarını merkezi olarak yönetir.
     /// </summary>
@@ -24,14 +24,15 @@ namespace KademeliEgitimPlatformu.Services
             new(@"^\s*Neden\s+Yanlış\s*\(\s*[A-Da-d]\s*\)\s*:\s*", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         /// <summary>
-        /// Görsel Programlama (200) ve Veri Tabanları (200) hazır soru havuzlarının tamamını
+        /// Görsel Programlama (200), Veri Tabanları (200) ve Siber Güvenlik (200) hazır soru havuzlarının tamamını
         /// doğrulanmış <see cref="Soru"/> listesi olarak döndürür.
         /// </summary>
         public static IReadOnlyList<Soru> TumHazirSorulariGetir()
         {
-            var sonuc = new List<Soru>(400);
+            var sonuc = new List<Soru>(600);
             sonuc.AddRange(GorselProgramlamaSorulariniGetir());
             sonuc.AddRange(VeriTabaniSorulariniGetir());
+            sonuc.AddRange(SiberGuvenlikSorulariniGetir());
             return sonuc;
         }
 
@@ -57,11 +58,23 @@ namespace KademeliEgitimPlatformu.Services
             return DonusturHepsi(hamKayitlar);
         }
 
+        /// <summary>Siber Güvenlik hazır soru havuzunu (Kolay, Orta, Zor, Ara Sınav — 200 soru) döndürür.</summary>
+        public static IReadOnlyList<Soru> SiberGuvenlikSorulariniGetir()
+        {
+            var hamKayitlar = new List<HavuzSoruKaydi>(200);
+            hamKayitlar.AddRange(SiberGuvenlikKolaySorular.TumSorulariGetir());
+            hamKayitlar.AddRange(SiberGuvenlikOrtaSorular.TumSorulariGetir());
+            hamKayitlar.AddRange(SiberGuvenlikZorSorular.TumSorulariGetir());
+            hamKayitlar.AddRange(SiberGuvenlikAraSinavSorulari.TumSorulariGetir());
+            return DonusturHepsi(hamKayitlar);
+        }
+
         /// <summary>Belirtilen disipline ait hazır soruları döndürür.</summary>
         public static IReadOnlyList<Soru> DisiplineGoreGetir(DisiplinTuru disiplin) => disiplin switch
         {
             DisiplinTuru.GorselProgramlama => GorselProgramlamaSorulariniGetir(),
             DisiplinTuru.VeriTabanlari => VeriTabaniSorulariniGetir(),
+            DisiplinTuru.SiberGuvenlik => SiberGuvenlikSorulariniGetir(),
             _ => Array.Empty<Soru>()
         };
 
