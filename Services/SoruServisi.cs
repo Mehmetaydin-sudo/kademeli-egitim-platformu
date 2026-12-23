@@ -20,7 +20,7 @@ namespace KademeliEgitimPlatformu.Services
         private const long MaksPaketBoyutu = 10 * 1024 * 1024; // 10 MB
         private const string AraSinavEtiketi = "AraSinav";
         private const string SoruHavuzuSurumAnahtari = "soruHavuzuSurumu";
-        private const string GuncelSoruHavuzuSurumu = "2";
+        private const string GuncelSoruHavuzuSurumu = "3";
 
         private readonly string? _baglantiMetni;
 
@@ -837,7 +837,7 @@ namespace KademeliEgitimPlatformu.Services
         // ==================== BAŞLANGIÇ SORU TOHUMLAMA ====================
         /// <summary>
         /// PostgreSQL 'sorular' tablosuna platformun çekirdek sorularını ve hazır soru havuzunu
-        /// (Görsel Programlama 200 + Veri Tabanları 200 + Siber Güvenlik ve çekirdek sorular)
+        /// (Görsel Programlama 200 + Veri Tabanları 200 + Siber Güvenlik 200 + çekirdek sorular)
         /// tek bir transaction ile aktarır ve meta tablosunda havuz sürümünü günceller.
         /// </summary>
         public int VarsayilanSorulariTohumla(bool mevcutlariGuncelle = false)
@@ -873,12 +873,12 @@ namespace KademeliEgitimPlatformu.Services
         }
 
         /// <summary>
-        /// Çekirdek kod/kavram soruları ile Görsel Programlama (200) ve Veri Tabanları (200)
-        /// hazır soru havuzlarını mükerrer başlık olmadan birleştirir.
+        /// Çekirdek kod/kavram soruları ile Görsel Programlama (200), Veri Tabanları (200)
+        /// ve Siber Güvenlik (200) hazır soru havuzlarını mükerrer başlık olmadan birleştirir.
         /// </summary>
         public static IReadOnlyList<Soru> VarsayilanSoruHavuzu()
         {
-            var sonuc = new List<Soru>(430);
+            var sonuc = new List<Soru>(630);
             var gorulenBasliklar = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             void Ekle(IEnumerable<Soru> kaynak)

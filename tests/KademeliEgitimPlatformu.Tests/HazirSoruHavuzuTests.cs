@@ -51,6 +51,39 @@ namespace KademeliEgitimPlatformu.Tests
             Assert.Equal(50, sorular.Count(s => s.Etiket == "AraSinav"));
         }
 
+        [Fact]
+        public void SiberGuvenlikHavuzu_IkiYuzGecerliSoruVePedagojikAciklamaIcerir()
+        {
+            IReadOnlyList<Soru> sorular = HazirSoruHavuzuServisi.SiberGuvenlikSorulariniGetir();
+
+            Assert.Equal(200, sorular.Count);
+            Assert.Equal(200, HazirSoruHavuzuServisi.DisiplineGoreGetir(DisiplinTuru.SiberGuvenlik).Count);
+            Assert.Equal(200, sorular.Select(s => s.Baslik.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.All(sorular, s =>
+            {
+                Assert.Equal(DisiplinTuru.SiberGuvenlik, s.Disiplin);
+                Assert.True(SoruDogrulayici.GecerliMi(s));
+                Assert.Equal(3, s.YanlisCevapAciklamalari.Count);
+                Assert.False(s.YanlisCevapAciklamalari.ContainsKey(s.DogruSecenekIndex));
+                Assert.DoesNotContain(s.Secenekler, sec => sec.StartsWith("A) ") || sec.StartsWith("B) "));
+
+                for (int i = 0; i < 4; i++)
+                {
+                    if (i == s.DogruSecenekIndex)
+                        continue;
+
+                    // Her yanlış şıkkın açıklaması kendi şık metniyle eşleşmelidir (indeks kayması olmamalı).
+                    string aciklama = s.YanlisCevapAciklamalari[i];
+                    Assert.StartsWith(s.Secenekler[i] + ":", aciklama, StringComparison.Ordinal);
+                }
+            });
+
+            Assert.Equal(50, sorular.Count(s => s.Etiket == null && s.Zorluk == ZorlukSeviyesi.Kolay));
+            Assert.Equal(50, sorular.Count(s => s.Etiket == null && s.Zorluk == ZorlukSeviyesi.Orta));
+            Assert.Equal(50, sorular.Count(s => s.Etiket == null && s.Zorluk == ZorlukSeviyesi.Zor));
+            Assert.Equal(50, sorular.Count(s => s.Etiket == "AraSinav"));
+        }
+
         [Theory]
         [InlineData("Neden Yanlış (A): DataGridView yalnızca sunum katmanıdır.", "DataGridView yalnızca sunum katmanıdır.")]
         [InlineData("Yanlış Seçenek Açıklaması (int): 4 byte yer kaplar.", "int: 4 byte yer kaplar.")]
@@ -105,13 +138,17 @@ namespace KademeliEgitimPlatformu.Tests
         {
             var servis = new SoruServisi();
 
-            Assert.True(servis.SoruSayisi() >= 423);
+            Assert.True(servis.SoruSayisi() >= 623);
             Assert.True(servis.SorulariFiltrele(DisiplinTuru.GorselProgramlama, ZorlukSeviyesi.Kolay).Count >= 50);
             Assert.True(servis.SorulariFiltrele(DisiplinTuru.GorselProgramlama, ZorlukSeviyesi.Zor).Count >= 50);
             Assert.True(servis.AraSinavSorulariniGetir(DisiplinTuru.GorselProgramlama).Count >= 55);
             Assert.True(servis.SorulariFiltrele(DisiplinTuru.VeriTabanlari, ZorlukSeviyesi.Kolay).Count >= 50);
             Assert.True(servis.SorulariFiltrele(DisiplinTuru.VeriTabanlari, ZorlukSeviyesi.Zor).Count >= 50);
             Assert.True(servis.AraSinavSorulariniGetir(DisiplinTuru.VeriTabanlari).Count >= 55);
+            Assert.True(servis.SorulariFiltrele(DisiplinTuru.SiberGuvenlik, ZorlukSeviyesi.Kolay).Count >= 50);
+            Assert.True(servis.SorulariFiltrele(DisiplinTuru.SiberGuvenlik, ZorlukSeviyesi.Orta).Count >= 50);
+            Assert.True(servis.SorulariFiltrele(DisiplinTuru.SiberGuvenlik, ZorlukSeviyesi.Zor).Count >= 50);
+            Assert.True(servis.AraSinavSorulariniGetir(DisiplinTuru.SiberGuvenlik).Count >= 55);
         }
     }
 }
