@@ -31,5 +31,7 @@ namespace KademeliEgitimPlatformu.Services
         void SeviyeGecisSinaviKaydet(SeviyeGecisSinavKaydi kayit);
 
         List<SeviyeGecisSinavKaydi> SonSeviyeGecisSinavlari(int adet = 20);
+
+        void Temizle();
     }
 }

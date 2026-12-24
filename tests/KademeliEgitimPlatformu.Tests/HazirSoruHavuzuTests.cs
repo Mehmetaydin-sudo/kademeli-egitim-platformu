@@ -22,6 +22,7 @@ namespace KademeliEgitimPlatformu.Tests
                 Assert.Equal(3, s.YanlisCevapAciklamalari.Count);
                 Assert.False(s.YanlisCevapAciklamalari.ContainsKey(s.DogruSecenekIndex));
                 Assert.DoesNotContain(s.Secenekler, sec => sec.StartsWith("A) ") || sec.StartsWith("B) "));
+                Assert.DoesNotContain(s.Secenekler, sec => sec.Contains("Page ", StringComparison.OrdinalIgnoreCase));
             });
 
             Assert.Equal(50, sorular.Count(s => s.Etiket == null && s.Zorluk == ZorlukSeviyesi.Kolay));
@@ -43,6 +44,7 @@ namespace KademeliEgitimPlatformu.Tests
                 Assert.Equal(3, s.YanlisCevapAciklamalari.Count);
                 Assert.False(s.YanlisCevapAciklamalari.ContainsKey(s.DogruSecenekIndex));
                 Assert.DoesNotContain(s.Secenekler, sec => sec.StartsWith("A) ") || sec.StartsWith("B) "));
+                Assert.DoesNotContain(s.Secenekler, sec => sec.Contains("Page ", StringComparison.OrdinalIgnoreCase));
             });
 
             Assert.Equal(50, sorular.Count(s => s.Etiket == null && s.Zorluk == ZorlukSeviyesi.Kolay));

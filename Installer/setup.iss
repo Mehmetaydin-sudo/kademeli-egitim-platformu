@@ -12,7 +12,7 @@
 
 #define MyAppName "Kademeli Eğitim Platformu"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.1"
+  #define MyAppVersion "1.1.0"
 #endif
 #define MyAppPublisher "Kademeli Eğitim Platformu Ekibi"
 #define MyAppURL "https://github.com/Mehmetaydin-sudo/kademeli-egitim-platformu"

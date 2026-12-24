@@ -12,10 +12,6 @@ namespace KademeliEgitimPlatformu
     public partial class Form1
     {
         // ==================== 2. SINAV EKRANI ====================
-        private const int NormalSinavSoruLimiti = 15;
-        private const int AraSinavSoruLimiti = 10;
-        private const int SeviyeGecisSoruLimiti = 10;
-
         private void SinavEkraniniCiz()
         {
             TemaPaleti tema = AktifTema;
@@ -282,6 +278,8 @@ namespace KademeliEgitimPlatformu
 
             _pnlSinavEkrani.Controls.Add(_sinavIzgara);
             _pnlSinavEkrani.ResumeLayout(true);
+            Kisisellestirme.TemayiFormUzerineUygula(this, _pnlSidebar, _pnlIcerikAlani, _pnlKisisellestirme, _aktifTercih);
+            SidebarAktifButonlariniGuncelle(_aktifEkranKodu);
         }
 
         private void SinaviBaslat(DisiplinTuru? disiplin, ZorlukSeviyesi? zorluk, string baslik)
@@ -373,6 +371,23 @@ namespace KademeliEgitimPlatformu
         {
             if (!SinavdanCikisOnayiAl())
                 return;
+
+            // Orta -> Zor geçiş sınavı, Orta Mod kilidi açılmadan doğrudan seçilirse kademe bütünlüğünü koru.
+            if (hedefZorluk == ZorlukSeviyesi.Zor && !KademeServisi.OrtaModAcikMi(MevcutIlerleme()))
+            {
+                DialogResult secim = MessageBox.Show(
+                    "Orta → Zor Seviye Geçiş Ara Sınavı'na girebilmek için önce 'Kolay → Orta Seviye Geçiş Ara Sınavı'nı " +
+                    $"(%{KademeServisi.AraSinavBaraji} baraj) veya 3 modül ara sınavını tamamlamanız gerekir.\n\n" +
+                    "Şimdi 'Kolay → Orta Seviye Geçiş Ara Sınavı'nı başlatmak ister misiniz?",
+                    "Önce Orta Seviye Kilidi Gerekli",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Information);
+
+                if (secim == DialogResult.Yes)
+                    SeviyeGecisAraSinaviniBaslat(ZorlukSeviyesi.Orta);
+                return;
+            }
+
             List<Soru> sorular;
             try
             {
@@ -433,14 +448,9 @@ namespace KademeliEgitimPlatformu
             }
 
             _aktifHavuzBoyutu = sorular.Count;
-            int oturumLimiti = _aktifSinavTuru switch
-            {
-                SinavTuru.AraSinav => AraSinavSoruLimiti,
-                SinavTuru.KolayOrtaGecisSinavi or SinavTuru.OrtaZorGecisSinavi => SeviyeGecisSoruLimiti,
-                _ => NormalSinavSoruLimiti
-            };
+            int oturumLimiti = UygulamaModuServisi.SinavSoruLimiti(_aktifSinavTuru);
 
-            // Geniş soru havuzundan (400+ soru) her oturumda rastgele ve dengeli alt küme seç.
+            // Geniş soru havuzundan (600+ soru) aktif moda göre (Standart: 15/10, Test Sürümü: 6/5) dengeli alt küme seç.
             _aktifSorular = HazirSoruHavuzuServisi.OturumSorulariniSec(
                 sorular,
                 oturumLimiti,
@@ -455,13 +465,14 @@ namespace KademeliEgitimPlatformu
             _oturumYanlislari = new List<YanlisKaydi>();
             _mevcutSoruIndex = 0;
             _gecenSaniye = 0;
-            _sinavBaslangic = DateTime.Now;
 
             // Ekran ilk kez gösteriliyorsa kontroller burada oluşturulur;
             // ardından başlık ve süre etiketleri güvenle güncellenebilir.
             EkranDegistir("SINAV");
 
-            _lblDisiplinBaslik.Text = baslik;
+            _lblDisiplinBaslik.Text = UygulamaModuServisi.TestSurumuAktif
+                ? $"{baslik}  [TEST SÜRÜMÜ]"
+                : baslik;
             _lblSureSayaci.Text = "⏱️ 00:00   ";
             _sinavDevamEdiyor = true;
             _sinavTimer.Start();
@@ -613,7 +624,7 @@ namespace KademeliEgitimPlatformu
                 string aciklama = HazirSoruHavuzuServisi.PedagojikGeriBildirimMetni(gorunum, secilenIndex);
                 _lblNedenYanlisAciklama.Text = aciklama;
 
-                // Hata karnesi için soru bazlı kayıt tut.
+                // Hata karnesi için soru bazlı kayıt tut (PostgreSQL yanlis_cevaplar.soru_id FK ilişkisiyle).
                 _oturumYanlislari.Add(new YanlisKaydi(
                     DateTime.Now,
                     soru.Disiplin,
@@ -621,7 +632,8 @@ namespace KademeliEgitimPlatformu
                     soru.Baslik,
                     gorunum.Secenekler[secilenIndex],
                     gorunum.DogruCevap,
-                    aciklama));
+                    aciklama,
+                    soru.Id > 0 ? soru.Id : null));
             }
 
             _pnlNedenYanlis.Visible = true;

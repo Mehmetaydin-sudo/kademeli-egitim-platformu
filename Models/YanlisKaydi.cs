@@ -10,5 +10,6 @@ namespace KademeliEgitimPlatformu.Models
         string Baslik,
         string SecilenCevap,
         string DogruCevap,
-        string Aciklama);
+        string Aciklama,
+        int? SoruId = null);
 }

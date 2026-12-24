@@ -37,10 +37,12 @@ namespace KademeliEgitimPlatformu.Services
 
             const string ekleSql = @"
                 INSERT INTO yanlis_cevaplar (
-                    kullanici_id, tarih, disiplin, zorluk,
+                    kullanici_id, soru_id, tarih, disiplin, zorluk,
                     baslik, secilen_cevap, dogru_cevap, aciklama
                 ) VALUES (
-                    @kullanici_id, @tarih, @disiplin, @zorluk,
+                    @kullanici_id,
+                    (SELECT id FROM sorular WHERE id = @soru_id),
+                    @tarih, @disiplin, @zorluk,
                     @baslik, @secilen, @dogru, @aciklama
                 );";
 
@@ -50,6 +52,10 @@ namespace KademeliEgitimPlatformu.Services
                 komut.Parameters.Add(new NpgsqlParameter("@kullanici_id", NpgsqlTypes.NpgsqlDbType.Integer)
                 {
                     Value = (object?)_kullaniciId ?? DBNull.Value
+                });
+                komut.Parameters.Add(new NpgsqlParameter("@soru_id", NpgsqlTypes.NpgsqlDbType.Integer)
+                {
+                    Value = kayit.SoruId is > 0 ? kayit.SoruId.Value : DBNull.Value
                 });
                 komut.Parameters.AddWithValue("@tarih", kayit.Tarih.ToUniversalTime());
                 komut.Parameters.AddWithValue("@disiplin", (short)kayit.Disiplin);
@@ -95,7 +101,7 @@ namespace KademeliEgitimPlatformu.Services
             using var baglanti = VeritabaniBaglantisi.Ac(_baglantiMetni);
 
             const string sql = @"
-                SELECT tarih, disiplin, zorluk, baslik, secilen_cevap, dogru_cevap, aciklama
+                SELECT tarih, disiplin, zorluk, baslik, secilen_cevap, dogru_cevap, aciklama, soru_id
                 FROM yanlis_cevaplar
                 WHERE (@kullanici_id IS NULL AND kullanici_id IS NULL OR kullanici_id = @kullanici_id)
                 ORDER BY id DESC
@@ -121,7 +127,8 @@ namespace KademeliEgitimPlatformu.Services
                     okuyucu.GetString(3),
                     okuyucu.GetString(4),
                     okuyucu.GetString(5),
-                    okuyucu.GetString(6)));
+                    okuyucu.GetString(6),
+                    okuyucu.IsDBNull(7) ? null : okuyucu.GetInt32(7)));
             }
 
             return sonuc;

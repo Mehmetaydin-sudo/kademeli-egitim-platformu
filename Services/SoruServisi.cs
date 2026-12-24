@@ -20,7 +20,7 @@ namespace KademeliEgitimPlatformu.Services
         private const long MaksPaketBoyutu = 10 * 1024 * 1024; // 10 MB
         private const string AraSinavEtiketi = "AraSinav";
         private const string SoruHavuzuSurumAnahtari = "soruHavuzuSurumu";
-        private const string GuncelSoruHavuzuSurumu = "3";
+        private const string GuncelSoruHavuzuSurumu = "4";
 
         private readonly string? _baglantiMetni;
 
@@ -32,10 +32,13 @@ namespace KademeliEgitimPlatformu.Services
             _baglantiMetni = ozelBaglantiDizesi;
             VeritabaniBaglantisi.TablolariHazirla(_baglantiMetni);
 
-            if (varsayilanlariTohumla &&
-                (SoruSayisi() == 0 || TumSorulariGetir(ZorlukSeviyesi.Zor).Count == 0 || !SoruHavuzuSurumuGuncelMi()))
+            if (varsayilanlariTohumla)
             {
-                VarsayilanSorulariTohumla(mevcutlariGuncelle: false);
+                bool surumGuncel = SoruHavuzuSurumuGuncelMi();
+                if (!surumGuncel || SoruSayisi() == 0 || TumSorulariGetir(ZorlukSeviyesi.Zor).Count == 0)
+                {
+                    VarsayilanSorulariTohumla(mevcutlariGuncelle: !surumGuncel);
+                }
             }
         }
 

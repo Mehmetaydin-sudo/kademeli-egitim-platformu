@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using KademeliEgitimPlatformu.Models;
 using KademeliEgitimPlatformu.Services;
@@ -9,227 +10,226 @@ namespace KademeliEgitimPlatformu
 {
     public partial class Form1
     {
-        // ==================== 1. ANA MENÜ ====================
+        private ListView? _lstAraSinavlar;
+
+        private sealed record AraSinavSecenegi(
+            string Ad,
+            string TurEtiketi,
+            int Baraj,
+            int SoruSayisi,
+            string DurumMetni,
+            bool GecildiMi,
+            Action BaslatAksiyonu);
+
+        // ==================== 1. SADELEŞTİRİLMİŞ ANA SAYFA ====================
         private void AnaMenuyuCiz()
         {
             TemaPaleti tema = AktifTema;
             Color ikincilYazi = TemaIkincilYaziRengi(tema);
+            bool testModu = UygulamaModuServisi.TestSurumuAktif;
 
-            // Çok sayıda kontrol eklenirken ara yerleşim hesaplarını engeller.
             _pnlAnaMenu.SuspendLayout();
             PanelTemizle(_pnlAnaMenu);
             _pnlAnaMenu.Dock = DockStyle.Fill;
-            _pnlAnaMenu.Padding = new Padding(40, 28, 40, 28);
+            _pnlAnaMenu.Padding = new Padding(32, 22, 32, 22);
             _pnlAnaMenu.BackColor = tema.ArkaPlan;
 
             TableLayoutPanel anaIzgara = new()
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 6
+                RowCount = 4
             };
-            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 85F));
-            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
-            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 55F));
-            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
-            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 28F));
-            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 75F));
+            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));  // 1) Sade Üst Bar
+            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));  // 2) Modül Başlığı
+            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 46F));   // 3) 3 Temiz Ders Kartı (Ara Sınav butonu yok)
+            anaIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 54F));   // 4) Sol: Zorluklar | Sağ: Seçilebilir Ara Sınav Listesi
 
+            // ---------- 1) SADE ÜST BAR ----------
             Panel pnlUst = new() { Dock = DockStyle.Fill };
-            Label lblBaslik = new()
-            {
-                Text = "Kademeli Eğitim Platformu",
-                Font = FontOnbellegi.Al("Segoe UI", 20, FontStyle.Bold),
-                ForeColor = tema.Yazi,
-                Dock = DockStyle.Left,
-                AutoSize = true,
-                Tag = "TemaYazi"
-            };
-
-            Button btnUsbPaketYukle = new()
-            {
-                Text = "📥 Soru İçe Aktar (.docx / .pdf / .xlsx / .csv)",
-                Font = FontOnbellegi.Al("Segoe UI", 9.5f, FontStyle.Bold),
-                BackColor = Color.FromArgb(30, 41, 59),
-                ForeColor = Color.FromArgb(125, 211, 252),
-                FlatStyle = FlatStyle.Flat,
-                Size = new Size(330, 44),
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
-            btnUsbPaketYukle.FlatAppearance.BorderColor = Color.FromArgb(56, 189, 248);
-            btnUsbPaketYukle.Click += UsbPaketYukle_Click;
 
             int soruSayisi = GuvenliSoruSayisi(out bool veritabaniAktif);
-
             bool gomuluMod = VeritabaniBaglantisi.GomuluModAktifMi;
-            Label lblCevrimdisi = new()
+
+            Panel pnlBaslikGrubu = new() { Dock = DockStyle.Left, Width = 540 };
+            Label lblBaslik = new()
             {
-                Text = gomuluMod
-                    ? (veritabaniAktif ? "  ● Gömülü PostgreSQL 18 Aktif" : "  ● Gömülü PostgreSQL Hatası")
-                    : (veritabaniAktif ? "  ● Yerel PostgreSQL 18 Aktif  ⚙️" : "  ● PostgreSQL Bağlantısı Yok  ⚙️"),
-                Font = FontOnbellegi.Al("Segoe UI", 10f, FontStyle.Bold),
-                ForeColor = veritabaniAktif
-                    ? Color.FromArgb(74, 222, 128)
-                    : Color.FromArgb(251, 146, 60),
-                BackColor = veritabaniAktif
-                    ? Color.FromArgb(20, 65, 40)
-                    : Color.FromArgb(69, 26, 26),
+                Text = testModu ? "Kademeli Eğitim Platformu  •  TEST SÜRÜMÜ" : "Kademeli Eğitim Platformu",
+                Font = FontOnbellegi.Al("Segoe UI", 17.5f, FontStyle.Bold),
+                ForeColor = testModu ? Color.FromArgb(251, 191, 36) : tema.Yazi,
+                Dock = DockStyle.Top,
+                Height = 34,
+                Tag = testModu ? "SabitRenk" : "TemaYazi"
+            };
+            Label lblOzet = new()
+            {
+                Text = $"{soruSayisi} soru   •   🔑 {_ipucuJetonu} jeton   •   {UygulamaModuServisi.ModEtiketi}",
+                Font = FontOnbellegi.Al("Segoe UI", 9.5f),
+                ForeColor = ikincilYazi,
+                Dock = DockStyle.Top,
+                Height = 22,
+                Tag = "TemaIkincilYazi"
+            };
+            pnlBaslikGrubu.Controls.Add(lblOzet);
+            pnlBaslikGrubu.Controls.Add(lblBaslik);
+
+            FlowLayoutPanel flpUstAksiyonlar = new()
+            {
                 Dock = DockStyle.Right,
                 AutoSize = true,
-                Padding = new Padding(10, 11, 10, 11),
-                Cursor = Cursors.Hand
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                Padding = new Padding(0, 10, 0, 0),
+                BackColor = Color.Transparent
             };
-            lblCevrimdisi.Click += (_, _) => VeritabaniAyarlariniAc(yenidenYukle: true);
+
+            if (testModu)
+            {
+                Button btnTestSifirla = UstKompaktButon("🔄 Testi Sıfırla", Color.FromArgb(146, 64, 14), Color.FromArgb(254, 243, 199));
+                btnTestSifirla.Click += (_, _) => TestIlerlemesiniSifirla();
+                flpUstAksiyonlar.Controls.Add(btnTestSifirla);
+            }
+
+            Button btnSoruYukle = UstKompaktButon("📥 Soru Yükle", Color.FromArgb(30, 41, 59), Color.FromArgb(125, 211, 252));
+            btnSoruYukle.FlatAppearance.BorderColor = Color.FromArgb(56, 189, 248);
+            btnSoruYukle.FlatAppearance.BorderSize = 1;
+            btnSoruYukle.Click += UsbPaketYukle_Click;
+            _ipucuBalonu.SetToolTip(btnSoruYukle, "Word (.docx), PDF (.pdf), Excel (.xlsx) veya .csv dosyalarından soru içe aktarır.");
+            flpUstAksiyonlar.Controls.Add(btnSoruYukle);
+
+            Button btnDiyagram = UstKompaktButon("🗄️ ER Diyagram", Color.FromArgb(30, 41, 59), Color.FromArgb(167, 243, 208));
+            btnDiyagram.FlatAppearance.BorderColor = Color.FromArgb(16, 185, 129);
+            btnDiyagram.FlatAppearance.BorderSize = 1;
+            btnDiyagram.Click += (_, _) => VeritabaniDiyagraminiAc();
+            _ipucuBalonu.SetToolTip(btnDiyagram, "PostgreSQL 18 ilişkisel veritabanı ER diyagramını ve canlı tablo ilişkilerini açar.");
+            flpUstAksiyonlar.Controls.Add(btnDiyagram);
+
+            Label lblDbDurum = new()
+            {
+                Text = veritabaniAktif
+                    ? (gomuluMod ? "● PG 18 (Gömülü)" : "● PG 18 Aktif")
+                    : "● PG Bağlantısı Yok",
+                Font = FontOnbellegi.Al("Segoe UI", 9f, FontStyle.Bold),
+                ForeColor = veritabaniAktif ? Color.FromArgb(74, 222, 128) : Color.FromArgb(251, 146, 60),
+                BackColor = veritabaniAktif ? Color.FromArgb(20, 65, 40) : Color.FromArgb(69, 26, 26),
+                AutoSize = true,
+                Padding = new Padding(10, 9, 10, 9),
+                Margin = new Padding(8, 0, 0, 0),
+                Cursor = Cursors.Hand,
+                Tag = "SabitRenk"
+            };
+            lblDbDurum.Click += (_, _) => VeritabaniAyarlariniAc(yenidenYukle: true);
             _ipucuBalonu.SetToolTip(
-                lblCevrimdisi,
+                lblDbDurum,
                 gomuluMod
                     ? "Taşınabilir (gömülü) PostgreSQL 18 otomatik modda çalışıyor. Ayrıntılar için tıklayın."
-                    : "PostgreSQL bağlantı ayarlarını test etmek veya düzenlemek için tıklayın.");
+                    : "PostgreSQL 18 bağlantı ayarlarını açmak için tıklayın.");
+            flpUstAksiyonlar.Controls.Add(lblDbDurum);
 
-            Panel pnlBosluk = new() { Width = 15, Dock = DockStyle.Right };
-            pnlUst.Controls.Add(lblBaslik);
-            pnlUst.Controls.Add(lblCevrimdisi);
-            pnlUst.Controls.Add(pnlBosluk);
-            pnlUst.Controls.Add(btnUsbPaketYukle);
+            pnlUst.Controls.Add(pnlBaslikGrubu);
+            pnlUst.Controls.Add(flpUstAksiyonlar);
 
-            Label lblAltBaslik = new()
+            // ---------- 2) DERS MODÜLLERİ BAŞLIĞI ----------
+            Label lblModulBaslik = new()
             {
-                Text = $"Eğitim Modülleri   •   PostgreSQL Soru Havuzu: {soruSayisi} Soru   •   🔑 İpucu Jetonu: {_ipucuJetonu}",
-                Font = FontOnbellegi.Al("Segoe UI", 13f, FontStyle.Bold),
+                Text = "Ders Modülleri",
+                Font = FontOnbellegi.Al("Segoe UI", 12f, FontStyle.Bold),
                 ForeColor = ikincilYazi,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.BottomLeft,
                 Tag = "TemaIkincilYazi"
             };
 
+            // ---------- 3) 3 TEMİZ DERS KARTI (ARA SINAV BUTONSUZ) ----------
             TableLayoutPanel modullerIzgara = new()
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 3,
                 RowCount = 1,
-                Margin = new Padding(0, 8, 0, 8)
+                Margin = new Padding(0, 6, 0, 12)
             };
             modullerIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
             modullerIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
             modullerIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
 
-            modullerIzgara.Controls.Add(ModulKartiOlustur("</>  Görsel Programlama", "Bileşen tanımları, form kontrolleri, olay (event) yönetimi ve asenkron iş parçacığı mimarisi.", _gorselBasari, _gorselAraSinavGecti, Color.FromArgb(20, 184, 166), DisiplinTuru.GorselProgramlama), 0, 0);
-            modullerIzgara.Controls.Add(ModulKartiOlustur("🗄️  Veri Tabanları", "PostgreSQL 18 mimarisi, tablo yapıları, ilişkisel sorgu tasarımı ve veri bütünlüğü.", _veriTabaniBasari, _veriTabaniAraSinavGecti, Color.FromArgb(245, 158, 11), DisiplinTuru.VeriTabanlari), 1, 0);
-            modullerIzgara.Controls.Add(ModulKartiOlustur("🛡️  Siber Güvenlik", "Güvenli kodlama ilkeleri, BCrypt tuzlu parola özetleme, saldırı senaryoları ve zafiyet analizi.", _siberBasari, _siberAraSinavGecti, Color.FromArgb(236, 72, 153), DisiplinTuru.SiberGuvenlik), 2, 0);
+            modullerIzgara.Controls.Add(ModulKartiOlustur(
+                "</>  Görsel Programlama",
+                "WinForms bileşenleri, olay yönetimi ve asenkron akış.",
+                _gorselBasari,
+                Color.FromArgb(20, 184, 166),
+                DisiplinTuru.GorselProgramlama), 0, 0);
 
-            Label lblZorlukBaslik = new()
-            {
-                Text = "Zorluk Seviyesi Seçimi ve Kademeli Geçiş Kuralları",
-                Font = FontOnbellegi.Al("Segoe UI", 13f, FontStyle.Bold),
-                ForeColor = ikincilYazi,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.BottomLeft,
-                Tag = "TemaIkincilYazi"
-            };
-
-            TableLayoutPanel zorlukIzgara = new()
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 3,
-                RowCount = 1,
-                Margin = new Padding(0, 8, 0, 8)
-            };
-            zorlukIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
-            zorlukIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
-            zorlukIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
-
-            IlerlemeDurumu durum = MevcutIlerleme();
-            bool ortaAcik = KademeServisi.OrtaModAcikMi(durum);
-            bool zorAcik = KademeServisi.ZorModAcikMi(durum);
-            int gecilenAraSinav = KademeServisi.GecilenAraSinavSayisi(durum);
-
-            zorlukIzgara.Controls.Add(ZorlukBilgiKarti(
-                "Kolay Mod (Açık)",
-                "✓ Her Zaman Açık",
-                "Temel kavramlar ve rehberli adımlar. Başlamak için tıklayın.",
-                Color.FromArgb(34, 197, 94),
-                () => SinaviBaslat(null, ZorlukSeviyesi.Kolay, "Kolay Mod — Karma Değerlendirme")), 0, 0);
-
-            zorlukIzgara.Controls.Add(ZorlukBilgiKarti(
-                "Orta Mod (%75 Başarı Barajı)",
-                ortaAcik ? "✓ Kilidi Açık" : $"📝 Ara Sınav {gecilenAraSinav}/3",
-                ortaAcik
-                    ? "Üç ara sınav tamamlandı. Orta Mod karma sınavına girebilirsiniz."
-                    : "Kilidi açmak için tıklayarak Kolay -> Orta Seviye Geçiş Ara Sınavı'na (%70) girin.",
+            modullerIzgara.Controls.Add(ModulKartiOlustur(
+                "🗄️  Veri Tabanları",
+                "PostgreSQL 18, ilişkisel ER diyagramı ve SQL sorguları.",
+                _veriTabaniBasari,
                 Color.FromArgb(245, 158, 11),
-                OrtaModuAc), 1, 0);
+                DisiplinTuru.VeriTabanlari), 1, 0);
 
-            zorlukIzgara.Controls.Add(ZorlukBilgiKarti(
-                "Zor Mod (İleri Seviye)",
-                zorAcik ? "✓ Kilidi Açık" : "📝 Geçiş Sınavı",
-                zorAcik
-                    ? "İleri seviye sorular ve karma değerlendirme. Başlamak için tıklayın."
-                    : "Kilidi açmak için tıklayarak Orta -> Zor Seviye Geçiş Ara Sınavı'na (%75) girin.",
-                Color.FromArgb(139, 92, 246),
-                () => ZorModuAc(simulatoruAc: false)), 2, 0);
+            modullerIzgara.Controls.Add(ModulKartiOlustur(
+                "🛡️  Siber Güvenlik",
+                "Güvenli kodlama, BCrypt özetleme ve saldırı analizi.",
+                _siberBasari,
+                Color.FromArgb(236, 72, 153),
+                DisiplinTuru.SiberGuvenlik), 2, 0);
 
-            TableLayoutPanel altButonIzgara = new()
+            // ---------- 4) ALT İKİ SÜTUN: ZORLUK SEVİYELERİ + SEÇİLEBİLİR ARA SINAV LİSTESİ ----------
+            TableLayoutPanel altBolum = new()
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
-                RowCount = 1
+                RowCount = 1,
+                Margin = new Padding(0)
             };
-            altButonIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            altButonIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            altBolum.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
+            altBolum.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58F));
 
-            Button btnTumunuCoz = new()
-            {
-                Text = "🚀 Karma Değerlendirme Sınavını Başlat (Tüm Modüller)",
-                Font = FontOnbellegi.Al("Segoe UI", 11.5f, FontStyle.Bold),
-                BackColor = Color.FromArgb(37, 99, 235),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(10, 8, 10, 0),
-                Cursor = Cursors.Hand
-            };
-            btnTumunuCoz.FlatAppearance.BorderSize = 0;
-            btnTumunuCoz.Click += (s, e) => SinaviBaslat(null, null, "Karma Değerlendirme Sınavı — Tüm Disiplinler");
-
-            Button btnSimulatorAc = new()
-            {
-                Text = "🛠️ Gömülü Kod Simülatörü & Çevrimdışı Hata Karnesi",
-                Font = FontOnbellegi.Al("Segoe UI", 11.5f, FontStyle.Bold),
-                BackColor = Color.FromArgb(124, 58, 237),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(10, 8, 10, 0),
-                Cursor = Cursors.Hand
-            };
-            btnSimulatorAc.FlatAppearance.BorderSize = 0;
-            btnSimulatorAc.Click += (s, e) => SimulatoruAc();
-
-            altButonIzgara.Controls.Add(btnTumunuCoz, 0, 0);
-            altButonIzgara.Controls.Add(btnSimulatorAc, 1, 0);
+            altBolum.Controls.Add(ZorlukPaneliOlustur(), 0, 0);
+            altBolum.Controls.Add(AraSinavListesiPaneliOlustur(), 1, 0);
 
             anaIzgara.Controls.Add(pnlUst, 0, 0);
-            anaIzgara.Controls.Add(lblAltBaslik, 0, 1);
+            anaIzgara.Controls.Add(lblModulBaslik, 0, 1);
             anaIzgara.Controls.Add(modullerIzgara, 0, 2);
-            anaIzgara.Controls.Add(lblZorlukBaslik, 0, 3);
-            anaIzgara.Controls.Add(zorlukIzgara, 0, 4);
-            anaIzgara.Controls.Add(altButonIzgara, 0, 5);
+            anaIzgara.Controls.Add(altBolum, 0, 3);
 
             _pnlAnaMenu.Controls.Add(anaIzgara);
             _pnlAnaMenu.ResumeLayout(true);
             _anaMenuKirli = false;
+
+            // Kullanıcının yazı tipi/boyutu tercihini yeni oluşturulan kontrollere de uygula.
+            Kisisellestirme.TemayiFormUzerineUygula(this, _pnlSidebar, _pnlIcerikAlani, _pnlKisisellestirme, _aktifTercih);
+            SidebarAktifButonlariniGuncelle(_aktifEkranKodu);
         }
 
-        private Panel ModulKartiOlustur(string baslik, string aciklama, int ilerlemeYuzdesi, bool araSinavGecti, Color vurguRengi, DisiplinTuru disiplin)
+        private static Button UstKompaktButon(string metin, Color arkaPlan, Color yaziRengi)
+        {
+            var btn = new Button
+            {
+                Text = metin,
+                Font = FontOnbellegi.Al("Segoe UI", 9f, FontStyle.Bold),
+                BackColor = arkaPlan,
+                ForeColor = yaziRengi,
+                FlatStyle = FlatStyle.Flat,
+                AutoSize = true,
+                MinimumSize = new Size(105, 36),
+                Padding = new Padding(10, 0, 10, 0),
+                Margin = new Padding(8, 0, 0, 0),
+                Cursor = Cursors.Hand,
+                Tag = "SabitRenk"
+            };
+            btn.FlatAppearance.BorderSize = 0;
+            return btn;
+        }
+
+        private Panel ModulKartiOlustur(string baslik, string kisaAciklama, int ilerlemeYuzdesi, Color vurguRengi, DisiplinTuru disiplin)
         {
             TemaPaleti tema = AktifTema;
             Color ikincilYazi = TemaIkincilYaziRengi(tema);
 
-            Panel kart = CerceveliPanelOlustur(vurguRengi, tema.Kart, 2);
+            Panel kart = CerceveliPanelOlustur(vurguRengi, tema.Kart, 1);
             kart.Tag = "TemaKart";
-            kart.Margin = new Padding(10);
-            kart.Padding = new Padding(22);
+            kart.Margin = new Padding(0, 4, 12, 4);
+            kart.Padding = new Padding(18, 14, 18, 14);
 
             TableLayoutPanel icIzgara = new()
             {
@@ -238,16 +238,16 @@ namespace KademeliEgitimPlatformu
                 RowCount = 5,
                 BackColor = Color.Transparent
             };
-            icIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
+            icIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
             icIzgara.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            icIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
-            icIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
-            icIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
+            icIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
+            icIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 14F));
+            icIzgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
 
             Label lblAd = new()
             {
                 Text = baslik,
-                Font = FontOnbellegi.Al("Segoe UI", 14.5f, FontStyle.Bold),
+                Font = FontOnbellegi.Al("Segoe UI", 13.5f, FontStyle.Bold),
                 ForeColor = tema.Yazi,
                 Dock = DockStyle.Fill,
                 Tag = "TemaYazi"
@@ -255,8 +255,8 @@ namespace KademeliEgitimPlatformu
 
             Label lblAciklama = new()
             {
-                Text = aciklama,
-                Font = FontOnbellegi.Al("Segoe UI", 10f),
+                Text = kisaAciklama,
+                Font = FontOnbellegi.Al("Segoe UI", 9.5f),
                 ForeColor = ikincilYazi,
                 Dock = DockStyle.Fill,
                 Tag = "TemaIkincilYazi"
@@ -264,18 +264,19 @@ namespace KademeliEgitimPlatformu
 
             Label lblGelisim = new()
             {
-                Text = $"Gelişim: %{ilerlemeYuzdesi}   •   Ara Sınav: {(araSinavGecti ? "✓ Geçildi" : "Bekliyor")}",
-                Font = FontOnbellegi.Al("Segoe UI", 9.5f, FontStyle.Bold),
-                ForeColor = araSinavGecti ? Color.FromArgb(74, 222, 128) : vurguRengi,
+                Text = $"İlerleme: %{ilerlemeYuzdesi}",
+                Font = FontOnbellegi.Al("Segoe UI", 9f, FontStyle.Bold),
+                ForeColor = vurguRengi,
                 Dock = DockStyle.Fill,
-                AutoEllipsis = true
+                Tag = "SabitRenk"
             };
 
             Panel pnlOzelBar = new()
             {
                 Dock = DockStyle.Top,
-                Height = 10,
-                BackColor = Color.FromArgb(11, 17, 32)
+                Height = 8,
+                BackColor = Color.FromArgb(11, 17, 32),
+                Tag = "SabitRenk"
             };
             pnlOzelBar.Paint += (s, e) =>
             {
@@ -286,113 +287,321 @@ namespace KademeliEgitimPlatformu
 
             Button btnBasla = new()
             {
-                Text = ilerlemeYuzdesi > 20 ? "Devam Et →" : "Başla →",
+                Text = ilerlemeYuzdesi > 20 ? "Derse Devam Et →" : "Derse Başla →",
                 Font = FontOnbellegi.Al("Segoe UI", 10f, FontStyle.Bold),
                 BackColor = Color.FromArgb(30, 41, 59),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
                 Dock = DockStyle.Fill,
-                Margin = new Padding(0, 0, 4, 0),
-                Cursor = Cursors.Hand
+                Margin = new Padding(0, 4, 0, 0),
+                Cursor = Cursors.Hand,
+                Tag = "SabitRenk"
             };
             btnBasla.FlatAppearance.BorderColor = vurguRengi;
             btnBasla.FlatAppearance.BorderSize = 1;
             btnBasla.FlatAppearance.MouseOverBackColor = vurguRengi;
-            btnBasla.Click += (s, e) => SinaviBaslat(disiplin, null, $"{baslik} — Kademeli Eğitim Modülü");
-
-            Button btnAraSinav = new()
-            {
-                Text = araSinavGecti ? "✓ Ara Sınav" : "📝 Ara Sınav",
-                Font = FontOnbellegi.Al("Segoe UI", 10f, FontStyle.Bold),
-                BackColor = araSinavGecti ? Color.FromArgb(20, 65, 40) : Color.FromArgb(37, 99, 235),
-                ForeColor = araSinavGecti ? Color.FromArgb(134, 239, 172) : Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(4, 0, 0, 0),
-                Cursor = Cursors.Hand
-            };
-            btnAraSinav.FlatAppearance.BorderSize = 0;
-            btnAraSinav.Click += (s, e) => AraSinaviBaslat(disiplin);
-
-            TableLayoutPanel butonIzgara = new()
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
-                Margin = new Padding(0)
-            };
-            butonIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            butonIzgara.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            butonIzgara.Controls.Add(btnBasla, 0, 0);
-            butonIzgara.Controls.Add(btnAraSinav, 1, 0);
+            btnBasla.Click += (s, e) => SinaviBaslat(disiplin, null, $"{KademeServisi.DisiplinGorunenAdi(disiplin)} — Kademeli Eğitim");
 
             icIzgara.Controls.Add(lblAd, 0, 0);
             icIzgara.Controls.Add(lblAciklama, 0, 1);
             icIzgara.Controls.Add(lblGelisim, 0, 2);
             icIzgara.Controls.Add(pnlOzelBar, 0, 3);
-            icIzgara.Controls.Add(butonIzgara, 0, 4);
+            icIzgara.Controls.Add(btnBasla, 0, 4);
 
             kart.Controls.Add(icIzgara);
             return kart;
         }
 
-        private Panel ZorlukBilgiKarti(string baslik, string rozetMetin, string altMetin, Color renk, Action? tiklama = null)
+        private Panel ZorlukPaneliOlustur()
+        {
+            TemaPaleti tema = AktifTema;
+            IlerlemeDurumu durum = MevcutIlerleme();
+            bool ortaAcik = KademeServisi.OrtaModAcikMi(durum);
+            bool zorAcik = KademeServisi.ZorModAcikMi(durum);
+            int gecilenAraSinav = KademeServisi.GecilenAraSinavSayisi(durum);
+
+            Panel kart = CerceveliPanelOlustur(Color.FromArgb(51, 65, 85), tema.Kart, 1);
+            kart.Tag = "TemaKart";
+            kart.Margin = new Padding(0, 4, 12, 0);
+            kart.Padding = new Padding(18, 14, 18, 14);
+
+            TableLayoutPanel izgara = new()
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 4
+            };
+            izgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+            izgara.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33F));
+            izgara.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33F));
+            izgara.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33F));
+
+            Label lblBaslik = new()
+            {
+                Text = "🎯 Zorluk Seviyeleri",
+                Font = FontOnbellegi.Al("Segoe UI", 12f, FontStyle.Bold),
+                ForeColor = tema.Yazi,
+                Dock = DockStyle.Fill,
+                Tag = "TemaYazi"
+            };
+
+            izgara.Controls.Add(lblBaslik, 0, 0);
+            izgara.Controls.Add(ZorlukSatirKarti(
+                "Kolay Seviye",
+                "Temel kavramlar • Her zaman açık",
+                "✓ Açık",
+                Color.FromArgb(34, 197, 94),
+                () => SinaviBaslat(null, ZorlukSeviyesi.Kolay, "Kolay Mod — Karma Değerlendirme")), 0, 1);
+
+            izgara.Controls.Add(ZorlukSatirKarti(
+                "Orta Seviye",
+                ortaAcik ? "Kilidi açık • Orta seviye sınavı başlat" : $"Kilidi açmak için geçiş ara sınavı (%70) • {gecilenAraSinav}/3",
+                ortaAcik ? "✓ Açık" : "🔒 Geçiş",
+                Color.FromArgb(245, 158, 11),
+                OrtaModuAc), 0, 2);
+
+            izgara.Controls.Add(ZorlukSatirKarti(
+                "Zor Seviye",
+                zorAcik ? "İleri seviye sorular ve Kod Simülatörü açık" : "Kilidi açmak için Orta → Zor geçiş sınavı (%75)",
+                zorAcik ? "✓ Açık" : "🔒 Geçiş",
+                Color.FromArgb(139, 92, 246),
+                () => ZorModuAc(simulatoruAc: false)), 0, 3);
+
+            kart.Controls.Add(izgara);
+            return kart;
+        }
+
+        private Panel ZorlukSatirKarti(string baslik, string altBilgi, string durumRozet, Color vurgu, Action tiklama)
         {
             TemaPaleti tema = AktifTema;
             Color ikincilYazi = TemaIkincilYaziRengi(tema);
 
-            Panel p = CerceveliPanelOlustur(renk, tema.Kart, 1);
-            p.Tag = "TemaKart";
-            p.Margin = new Padding(10);
-            p.Padding = new Padding(18);
+            Panel satir = CerceveliPanelOlustur(vurgu, tema.ArkaPlan, 1);
+            satir.Margin = new Padding(0, 5, 0, 5);
+            satir.Padding = new Padding(14, 8, 12, 8);
+            satir.Cursor = Cursors.Hand;
 
             Label lblRozet = new()
             {
-                Text = $" {rozetMetin} ",
+                Text = durumRozet,
                 Font = FontOnbellegi.Al("Segoe UI", 9f, FontStyle.Bold),
-                ForeColor = renk,
-                BackColor = tema.ArkaPlan,
+                ForeColor = vurgu,
                 Dock = DockStyle.Right,
                 AutoSize = true,
-                Padding = new Padding(6, 4, 6, 4)
+                TextAlign = ContentAlignment.MiddleRight,
+                Padding = new Padding(8, 0, 2, 0),
+                Cursor = Cursors.Hand,
+                Tag = "SabitRenk"
             };
 
-            Label l1 = new()
+            Label lblAd = new()
             {
                 Text = baslik,
-                Font = FontOnbellegi.Al("Segoe UI", 12f, FontStyle.Bold),
+                Font = FontOnbellegi.Al("Segoe UI", 10.5f, FontStyle.Bold),
                 ForeColor = tema.Yazi,
                 Dock = DockStyle.Top,
-                Height = 32,
+                Height = 22,
+                Cursor = Cursors.Hand,
                 Tag = "TemaYazi"
             };
 
-            Label l2 = new()
+            Label lblAlt = new()
             {
-                Text = altMetin,
-                Font = FontOnbellegi.Al("Segoe UI", 10f),
+                Text = altBilgi,
+                Font = FontOnbellegi.Al("Segoe UI", 8.8f),
                 ForeColor = ikincilYazi,
                 Dock = DockStyle.Fill,
+                AutoEllipsis = true,
+                Cursor = Cursors.Hand,
                 Tag = "TemaIkincilYazi"
             };
 
-            if (tiklama != null)
-            {
-                p.Cursor = Cursors.Hand;
-                l1.Cursor = Cursors.Hand;
-                l2.Cursor = Cursors.Hand;
-                lblRozet.Cursor = Cursors.Hand;
+            void Calistir(object? s, EventArgs e) => tiklama();
+            satir.Click += Calistir;
+            lblAd.Click += Calistir;
+            lblAlt.Click += Calistir;
+            lblRozet.Click += Calistir;
 
-                p.Click += (s, e) => tiklama();
-                l1.Click += (s, e) => tiklama();
-                l2.Click += (s, e) => tiklama();
-                lblRozet.Click += (s, e) => tiklama();
+            satir.Controls.Add(lblAlt);
+            satir.Controls.Add(lblAd);
+            satir.Controls.Add(lblRozet);
+            return satir;
+        }
+
+        /// <summary>
+        /// Ders kartlarının altından ayrılan tüm Modül Ara Sınavları ve Seviye Geçiş Ara Sınavlarını
+        /// tek bir düzenli, seçilebilir liste halinde sunar.
+        /// </summary>
+        private Panel AraSinavListesiPaneliOlustur()
+        {
+            TemaPaleti tema = AktifTema;
+            Color ikincilYazi = TemaIkincilYaziRengi(tema);
+            bool acikTema = KisisellestirmeServisi.ParlakMi(tema.ArkaPlan);
+
+            IlerlemeDurumu durum = MevcutIlerleme();
+            bool ortaAcik = KademeServisi.OrtaModAcikMi(durum);
+            bool zorAcik = KademeServisi.ZorModAcikMi(durum);
+            int araSoruLimiti = UygulamaModuServisi.SinavSoruLimiti(SinavTuru.AraSinav);
+            int gecisSoruLimiti = UygulamaModuServisi.SinavSoruLimiti(SinavTuru.KolayOrtaGecisSinavi);
+
+            Panel kart = CerceveliPanelOlustur(Color.FromArgb(56, 189, 248), tema.Kart, 1);
+            kart.Tag = "TemaKart";
+            kart.Margin = new Padding(0, 4, 0, 0);
+            kart.Padding = new Padding(18, 14, 18, 14);
+
+            TableLayoutPanel izgara = new()
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 3
+            };
+            izgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
+            izgara.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            izgara.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
+
+            Panel pnlBaslik = new() { Dock = DockStyle.Fill };
+            Label lblBaslik = new()
+            {
+                Text = "📋 Ara Sınavlar Listesi",
+                Font = FontOnbellegi.Al("Segoe UI", 12f, FontStyle.Bold),
+                ForeColor = tema.Yazi,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                Tag = "TemaYazi"
+            };
+            Label lblIpucu = new()
+            {
+                Text = "Listeden bir ara sınav seçip başlatın (veya çift tıklayın)",
+                Font = FontOnbellegi.Al("Segoe UI", 8.8f),
+                ForeColor = ikincilYazi,
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                Padding = new Padding(0, 5, 0, 0),
+                Tag = "TemaIkincilYazi"
+            };
+            pnlBaslik.Controls.Add(lblBaslik);
+            pnlBaslik.Controls.Add(lblIpucu);
+
+            var secenekler = new AraSinavSecenegi[]
+            {
+                new("Görsel Programlama — Modül Ara Sınavı", "Modül", KademeServisi.AraSinavBaraji, araSoruLimiti,
+                    _gorselAraSinavGecti ? "✓ Geçildi" : "Bekliyor", _gorselAraSinavGecti,
+                    () => AraSinaviBaslat(DisiplinTuru.GorselProgramlama)),
+
+                new("Veri Tabanları — Modül Ara Sınavı", "Modül", KademeServisi.AraSinavBaraji, araSoruLimiti,
+                    _veriTabaniAraSinavGecti ? "✓ Geçildi" : "Bekliyor", _veriTabaniAraSinavGecti,
+                    () => AraSinaviBaslat(DisiplinTuru.VeriTabanlari)),
+
+                new("Siber Güvenlik — Modül Ara Sınavı", "Modül", KademeServisi.AraSinavBaraji, araSoruLimiti,
+                    _siberAraSinavGecti ? "✓ Geçildi" : "Bekliyor", _siberAraSinavGecti,
+                    () => AraSinaviBaslat(DisiplinTuru.SiberGuvenlik)),
+
+                new("Kolay → Orta Seviye Geçiş Ara Sınavı", "Seviye Geçiş", KademeServisi.AraSinavBaraji, gecisSoruLimiti,
+                    ortaAcik ? "✓ Orta Açık" : "Bekliyor", ortaAcik,
+                    () => SeviyeGecisAraSinaviniBaslat(ZorlukSeviyesi.Orta)),
+
+                new("Orta → Zor Seviye Geçiş Ara Sınavı", "Seviye Geçiş", KademeServisi.OrtaModBaraji, gecisSoruLimiti,
+                    zorAcik ? "✓ Zor Açık" : (ortaAcik ? "Hazır" : "Önce Orta"), zorAcik,
+                    () => SeviyeGecisAraSinaviniBaslat(ZorlukSeviyesi.Zor))
+            };
+
+            _lstAraSinavlar = new ListView
+            {
+                Dock = DockStyle.Fill,
+                View = View.Details,
+                FullRowSelect = true,
+                MultiSelect = false,
+                HideSelection = false,
+                GridLines = true,
+                HeaderStyle = ColumnHeaderStyle.Nonclickable,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = acikTema ? tema.ArkaPlan : Color.FromArgb(15, 23, 42),
+                ForeColor = tema.Yazi,
+                Font = FontOnbellegi.Al("Segoe UI", 9.8f),
+                Margin = new Padding(0, 6, 0, 8),
+                Tag = "SabitRenk"
+            };
+
+            _lstAraSinavlar.Columns.Add("Ara Sınav", 290);
+            _lstAraSinavlar.Columns.Add("Tür", 95);
+            _lstAraSinavlar.Columns.Add("Kapsam", 115);
+            _lstAraSinavlar.Columns.Add("Durum", 100);
+
+            foreach (AraSinavSecenegi secenek in secenekler)
+            {
+                var item = new ListViewItem(secenek.Ad)
+                {
+                    Tag = secenek,
+                    ForeColor = secenek.GecildiMi
+                        ? (acikTema ? Color.FromArgb(21, 128, 61) : Color.FromArgb(134, 239, 172))
+                        : tema.Yazi
+                };
+                item.SubItems.Add(secenek.TurEtiketi);
+                item.SubItems.Add($"%{secenek.Baraj} • {secenek.SoruSayisi} soru");
+                item.SubItems.Add(secenek.DurumMetni);
+                _lstAraSinavlar.Items.Add(item);
             }
 
-            p.Controls.Add(l2);
-            p.Controls.Add(l1);
-            p.Controls.Add(lblRozet);
-            return p;
+            if (_lstAraSinavlar.Items.Count > 0)
+                _lstAraSinavlar.Items[0].Selected = true;
+
+            _lstAraSinavlar.Resize += (_, _) => AraSinavSutunlariniHizala();
+            _lstAraSinavlar.DoubleClick += (_, _) => SeciliAraSinaviBaslat();
+
+            Button btnAraSinavBaslat = new()
+            {
+                Text = "▶ Seçili Ara Sınavı Başlat",
+                Font = FontOnbellegi.Al("Segoe UI", 10.5f, FontStyle.Bold),
+                BackColor = Color.FromArgb(37, 99, 235),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 4, 0, 0),
+                Cursor = Cursors.Hand,
+                Tag = "SabitRenk"
+            };
+            btnAraSinavBaslat.FlatAppearance.BorderSize = 0;
+            btnAraSinavBaslat.Click += (_, _) => SeciliAraSinaviBaslat();
+
+            izgara.Controls.Add(pnlBaslik, 0, 0);
+            izgara.Controls.Add(_lstAraSinavlar, 0, 1);
+            izgara.Controls.Add(btnAraSinavBaslat, 0, 2);
+
+            kart.Controls.Add(izgara);
+            return kart;
+        }
+
+        private void AraSinavSutunlariniHizala()
+        {
+            if (_lstAraSinavlar is null || _lstAraSinavlar.IsDisposed || _lstAraSinavlar.Columns.Count < 4)
+                return;
+
+            int toplam = Math.Max(420, _lstAraSinavlar.ClientSize.Width - 6);
+            int turW = 92;
+            int kapsamW = 112;
+            int durumW = 96;
+            int adW = Math.Max(160, toplam - turW - kapsamW - durumW);
+
+            _lstAraSinavlar.Columns[0].Width = adW;
+            _lstAraSinavlar.Columns[1].Width = turW;
+            _lstAraSinavlar.Columns[2].Width = kapsamW;
+            _lstAraSinavlar.Columns[3].Width = durumW;
+        }
+
+        private void SeciliAraSinaviBaslat()
+        {
+            if (_lstAraSinavlar is null || _lstAraSinavlar.SelectedItems.Count == 0)
+            {
+                MessageBox.Show(
+                    "Lütfen listeden başlamak istediğiniz ara sınavı seçin.",
+                    "Ara Sınav Seçimi",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
+            if (_lstAraSinavlar.SelectedItems[0].Tag is AraSinavSecenegi secenek)
+                secenek.BaslatAksiyonu();
         }
 
         /// <summary>

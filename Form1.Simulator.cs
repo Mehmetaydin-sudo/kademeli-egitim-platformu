@@ -320,6 +320,8 @@ namespace KademeliEgitimPlatformu
 
             _pnlSimulatorVeKarne.Controls.Add(simAnaIzgara);
             _pnlSimulatorVeKarne.ResumeLayout(true);
+            Kisisellestirme.TemayiFormUzerineUygula(this, _pnlSidebar, _pnlIcerikAlani, _pnlKisisellestirme, _aktifTercih);
+            SidebarAktifButonlariniGuncelle(_aktifEkranKodu);
         }
 
         private Panel RozetKarti(string ad, string aciklama, Color renk, out Label aciklamaEtiketi)

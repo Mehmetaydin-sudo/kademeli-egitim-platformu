@@ -17,7 +17,7 @@ namespace KademeliEgitimPlatformu
     /// </summary>
     public partial class Form1 : Form
     {
-        private const string Surum = "v1.0.1";
+        private const string Surum = "v1.1.0";
 
         // Servisler yalnızca ilk ihtiyaç duyulduğunda oluşturulur.
         // Böylece açılışta gereksiz veritabanı ve Roslyn hazırlığı yapılmaz.
@@ -28,7 +28,8 @@ namespace KademeliEgitimPlatformu
         private SimulatorServisi? _simulatorServisi;
 
         private ISoruDeposu SoruDeposu => _soruServisi ??= new SoruServisi();
-        private IIlerlemeDeposu IlerlemeDeposu => _ilerlemeServisi ??= new IlerlemeServisi();
+        private IIlerlemeDeposu IlerlemeDeposu => _ilerlemeServisi ??= new IlerlemeServisi(
+            anahtarOneki: UygulamaModuServisi.TestSurumuAktif ? "test" : string.Empty);
         private KarneServisi KarneDeposu => _karneServisi ??= new KarneServisi();
         private SimulatorServisi Simulator => _simulatorServisi ??= new SimulatorServisi();
 
@@ -44,7 +45,6 @@ namespace KademeliEgitimPlatformu
         private List<YanlisKaydi> _oturumYanlislari = new();
         private int _mevcutSoruIndex = 0;
         private int _gecenSaniye = 0;
-        private DateTime _sinavBaslangic;
         private bool _sinavDevamEdiyor;
         private System.Windows.Forms.Timer _sinavTimer = new();
         private readonly ToolTip _ipucuBalonu = new();
@@ -73,6 +73,8 @@ namespace KademeliEgitimPlatformu
         private Button _btnMenuSinav = new();
         private Button _btnMenuSimulator = new();
         private Button _btnMenuSoruHavuzu = new();
+        private Button _btnMenuVeritabaniDiyagrami = new();
+        private Button _btnTestSurumu = new();
 
         // 3 Ana Ekran Paneli
         private Panel _pnlAnaMenu = new BufferedPanel();
@@ -126,6 +128,14 @@ namespace KademeliEgitimPlatformu
 
             ArayuzuOlustur();
             KisisellestirmeModulunuBagla();
+            EkranDegistir("ANA");
+        }
+
+        private void PencereBasliginiGuncelle()
+        {
+            this.Text = UygulamaModuServisi.TestSurumuAktif
+                ? $"Kademeli Eğitim Platformu — {Surum} [TEST SÜRÜMÜ • {UygulamaModuServisi.AktifNormalLimit}/{UygulamaModuServisi.AktifAraSinavLimit} Soru]"
+                : $"Kademeli Eğitim Platformu — {Surum}";
         }
 
         private TemaPaleti AktifTema => Kisisellestirme.TemaBul(_aktifTercih.TemaAdi, _aktifTercih);
@@ -334,7 +344,7 @@ namespace KademeliEgitimPlatformu
         private void ArayuzuOlustur()
         {
             this.AutoScaleMode = AutoScaleMode.Dpi;
-            this.Text = $"Kademeli Eğitim Platformu — {Surum}";
+            PencereBasliginiGuncelle();
             // 1366x768 gibi düşük çözünürlüklü ekranlarda da pencere ekrana sığar.
             this.Size = new Size(1280, 800);
             this.MinimumSize = new Size(1024, 700);
@@ -354,17 +364,15 @@ namespace KademeliEgitimPlatformu
 
             this.Controls.Add(_pnlIcerikAlani);
             this.Controls.Add(_pnlSidebar);
-
-            EkranDegistir("ANA");
         }
 
         // ==================== SOL YAN NAVİGASYON (SIDEBAR) ====================
         private void SidebarOlustur()
         {
             _pnlSidebar.Dock = DockStyle.Left;
-            _pnlSidebar.Width = 235;
+            _pnlSidebar.Width = 228;
             _pnlSidebar.BackColor = Color.FromArgb(9, 13, 24);
-            _pnlSidebar.Padding = new Padding(12, 25, 12, 20);
+            _pnlSidebar.Padding = new Padding(12, 22, 12, 16);
             _pnlSidebar.Paint += (s, e) =>
             {
                 using Pen cizgi = new(Color.FromArgb(30, 41, 59), 1);
@@ -373,37 +381,152 @@ namespace KademeliEgitimPlatformu
 
             Label lblLogo = new()
             {
-                Text = "🎓 KADEMELİ EĞİTİM\n    ÇEVRİMDIŞI PLATFORM",
+                Text = "🎓 KADEMELİ EĞİTİM",
                 Font = FontOnbellegi.Al("Segoe UI", 12f, FontStyle.Bold),
                 ForeColor = AktifTema.Vurgu,
                 Dock = DockStyle.Top,
-                Height = 70,
+                Height = 52,
+                TextAlign = ContentAlignment.MiddleLeft,
                 Tag = "TemaVurgu"
             };
 
-            _btnMenuAna = SidebarButonu("🏠  Kontrol Paneli", () => EkranDegistir("ANA"));
-            _btnMenuSinav = SidebarButonu("📝  Karma Sınav", () => SinaviBaslat(null, null, "Karma Değerlendirme Sınavı — Tüm Disiplinler"));
+            _btnMenuAna = SidebarButonu("🏠  Ana Sayfa", () => EkranDegistir("ANA"));
+            _btnMenuSinav = SidebarButonu("📝  Karma Sınav", () => SinaviBaslat(null, null, "Karma Değerlendirme Sınavı"));
             _btnMenuSimulator = SidebarButonu("🛠️  Kod Simülatörü", SimulatoruAc);
             _btnMenuSoruHavuzu = SidebarButonu("📚  Soru Havuzu", SoruHavuzunuAc);
-            _btnMenuKisisellestirme = SidebarButonu("🎨  Profil ve Rozetler", () => EkranDegistir("PROFIL"));
+            _btnMenuVeritabaniDiyagrami = SidebarButonu("🗄️  Veritabanı Diyagramı", VeritabaniDiyagraminiAc);
+            _btnMenuKisisellestirme = SidebarButonu("🎨  Profil & Tema", () => EkranDegistir("PROFIL"));
+
+            _btnTestSurumu = new Button
+            {
+                Font = FontOnbellegi.Al("Segoe UI", 9.5f, FontStyle.Bold),
+                FlatStyle = FlatStyle.Flat,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Dock = DockStyle.Bottom,
+                Height = 42,
+                Cursor = Cursors.Hand,
+                Tag = "SabitRenk"
+            };
+            _btnTestSurumu.FlatAppearance.BorderSize = 1;
+            _btnTestSurumu.Click += (_, _) => TestSurumuDegistir();
+            TestSurumuButonunuGuncelle();
+            _ipucuBalonu.SetToolTip(
+                _btnTestSurumu,
+                "Özellikleri hızlıca test etmek için Test Sürümünü açıp kapatır (Normal: 6 soru, Ara Sınav: 5 soru; ayrı test ilerlemesi).");
+
+            Panel pnlAltBosluk = new() { Height = 10, Dock = DockStyle.Bottom, BackColor = Color.Transparent, Tag = "SabitRenk" };
 
             Label lblAltBilgi = new()
             {
-                Text = $"{Surum} • PostgreSQL 18\nkademeli_egitim • BCrypt\n\nMehmet • Ünal\nİsmail Can • Yağız",
-                Font = FontOnbellegi.Al("Segoe UI", 8.5f),
+                Text = $"{Surum} • PostgreSQL 18\nER Diyagram Şeması • BCrypt",
+                Font = FontOnbellegi.Al("Segoe UI", 8.2f),
                 ForeColor = TemaIkincilYaziRengi(AktifTema),
                 Dock = DockStyle.Bottom,
-                Height = 95,
+                Height = 44,
                 Tag = "TemaIkincilYazi"
             };
 
             _pnlSidebar.Controls.Add(_btnMenuKisisellestirme);
+            _pnlSidebar.Controls.Add(_btnMenuVeritabaniDiyagrami);
             _pnlSidebar.Controls.Add(_btnMenuSoruHavuzu);
             _pnlSidebar.Controls.Add(_btnMenuSimulator);
             _pnlSidebar.Controls.Add(_btnMenuSinav);
             _pnlSidebar.Controls.Add(_btnMenuAna);
             _pnlSidebar.Controls.Add(lblLogo);
+            _pnlSidebar.Controls.Add(pnlAltBosluk);
+            _pnlSidebar.Controls.Add(_btnTestSurumu);
             _pnlSidebar.Controls.Add(lblAltBilgi);
+        }
+
+        private void TestSurumuButonunuGuncelle()
+        {
+            bool aktif = UygulamaModuServisi.TestSurumuAktif;
+            if (aktif)
+            {
+                _btnTestSurumu.Text = $"🧪 TEST SÜRÜMÜ ({UygulamaModuServisi.AktifNormalLimit}-{UygulamaModuServisi.AktifAraSinavLimit} Soru)";
+                _btnTestSurumu.BackColor = Color.FromArgb(146, 64, 14);
+                _btnTestSurumu.ForeColor = Color.FromArgb(254, 243, 199);
+                _btnTestSurumu.FlatAppearance.BorderColor = Color.FromArgb(245, 158, 11);
+            }
+            else
+            {
+                _btnTestSurumu.Text = "🧪 Test Sürümü: Kapalı";
+                _btnTestSurumu.BackColor = Color.FromArgb(22, 32, 50);
+                _btnTestSurumu.ForeColor = Color.FromArgb(148, 163, 184);
+                _btnTestSurumu.FlatAppearance.BorderColor = Color.FromArgb(51, 65, 85);
+            }
+        }
+
+        private void TestSurumuDegistir()
+        {
+            if (!SinavdanCikisOnayiAl())
+                return;
+
+            bool yeniDurum = !UygulamaModuServisi.TestSurumuAktif;
+            UygulamaModuServisi.TestSurumuAyarla(yeniDurum);
+
+            // Standart ve Test ilerlemesi birbirini ezmesin diye IlerlemeServisi yeni önek ile yenilenir.
+            _ilerlemeServisi = null;
+            KaliciIlerlemeyiYukle();
+
+            PencereBasliginiGuncelle();
+            TestSurumuButonunuGuncelle();
+            _anaMenuKirli = true;
+            _simulatorHazir = false;
+
+            if (_aktifEkranKodu == "ANA")
+                AnaMenuyuCiz();
+            else if (_aktifEkranKodu == "SIM")
+                EkranDegistir("ANA");
+            else if (_aktifEkranKodu == "PROFIL")
+                TumProfilVerileriniYenile();
+
+            BasariBildirimiGoster(yeniDurum
+                ? $"🧪 Test Sürümü açıldı (Normal: {UygulamaModuServisi.AktifNormalLimit}, Ara Sınav: {UygulamaModuServisi.AktifAraSinavLimit} soru)"
+                : "✓ Standart Sürüme geçildi (Normal: 15, Ara Sınav: 10 soru)");
+        }
+
+        private void TestIlerlemesiniSifirla()
+        {
+            if (!UygulamaModuServisi.TestSurumuAktif)
+                return;
+
+            DialogResult onay = MessageBox.Show(
+                "Yalnızca Test Sürümüne ait deneme ilerlemesi sıfırlanacak.\n" +
+                "Standart sürümdeki gerçek kullanıcı ilerlemeniz korunur.\n\n" +
+                "Test ilerlemesini sıfırlamak istiyor musunuz?",
+                "Test İlerlemesini Sıfırla",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (onay != DialogResult.Yes)
+                return;
+
+            try
+            {
+                IlerlemeDeposu.Temizle();
+                KaliciIlerlemeyiYukle();
+                _anaMenuKirli = true;
+                AnaMenuyuCiz();
+                BasariBildirimiGoster("🔄 Test Sürümü ilerlemesi sıfırlandı.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Test ilerlemesi sıfırlanamadı.\n\n" + VeritabaniBaglantisi.KullaniciDostuHataMesaji(ex),
+                    "Hata",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+        }
+
+        private void VeritabaniDiyagraminiAc()
+        {
+            if (!SinavdanCikisOnayiAl())
+                return;
+
+            using var diyagram = new VeritabaniDiyagramFormu();
+            diyagram.ShowDialog(this);
         }
 
         private Button SidebarButonu(string metin, Action tiklamaOlayi)
@@ -518,6 +641,9 @@ namespace KademeliEgitimPlatformu
 
             _btnMenuSoruHavuzu.BackColor = pasifArka;
             _btnMenuSoruHavuzu.ForeColor = pasifYazi;
+
+            _btnMenuVeritabaniDiyagrami.BackColor = pasifArka;
+            _btnMenuVeritabaniDiyagrami.ForeColor = pasifYazi;
 
             _btnMenuKisisellestirme.BackColor = ekranKodu == "PROFIL" ? aktifArka : pasifArka;
             _btnMenuKisisellestirme.ForeColor = ekranKodu == "PROFIL" ? aktifYazi : pasifYazi;

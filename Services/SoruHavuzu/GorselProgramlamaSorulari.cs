@@ -1934,8 +1934,8 @@ namespace KademeliEgitimPlatformu.Services.SoruHavuzu
                     SikA = "Arayüz (UI) kodunu değiştirmeden veri kaynağını (bellek içi liste, JSON dosya veya SQLite) kolayca değiştirebilme ve birim testi yazabilme",
                     SikB = "Programın tek dosyaya sığmasını sağlama",
                     SikC = "Tüm sınıfları silme",
-                    SikD = "Derleyici kontrollerini kapatma Görsel Programlama — 50 Zor Soru Page 10 of 18",
-                    Secenekler = new[] { "A) Arayüz (UI) kodunu değiştirmeden veri kaynağını (bellek içi liste, JSON dosya veya SQLite) kolayca değiştirebilme ve birim testi yazabilme", "B) Programın tek dosyaya sığmasını sağlama", "C) Tüm sınıfları silme", "D) Derleyici kontrollerini kapatma Görsel Programlama — 50 Zor Soru Page 10 of 18" },
+                    SikD = "Derleyici kontrollerini kapatma",
+                    Secenekler = new[] { "A) Arayüz (UI) kodunu değiştirmeden veri kaynağını (bellek içi liste, JSON dosya veya SQLite) kolayca değiştirebilme ve birim testi yazabilme", "B) Programın tek dosyaya sığmasını sağlama", "C) Tüm sınıfları silme", "D) Derleyici kontrollerini kapatma" },
                     DogruHarf = "A",
                     DogruIndeks = 0,
                     YanlisSecenekAciklamalari = new[] { "Yanlış Seçenek Açıklaması (Tek dosya): Katmanlı ve modüler ayrımı destekler, tek dosyaya sıkıştırmaz.", "Yanlış Seçenek Açıklaması (Silme): Sınıfları kaldırmaz, aralarındaki bağımlılığı soyutlar.", "Yanlış Seçenek Açıklaması (Derleyici): Tip güvenliğini artırır, derleyici denetimini kapatmaz." }

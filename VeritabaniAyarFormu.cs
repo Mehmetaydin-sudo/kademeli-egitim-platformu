@@ -322,7 +322,7 @@ namespace KademeliEgitimPlatformu
                 {
                     Cursor = onceki;
                     _btnTestEt.Enabled = true;
-                    _btnKaydet.Enabled = true;
+                    _btnKaydet.Enabled = !VeritabaniBaglantisi.GomuluModAktifMi;
                 }
             }
         }

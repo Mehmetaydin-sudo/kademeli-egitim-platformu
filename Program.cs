@@ -13,11 +13,14 @@ namespace KademeliEgitimPlatformu
         ///  The main entry point for the application.
         /// </summary>
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
+
+            // Standart / Test Sürümü (5-6 soru) çalışma modunu başlatma parametrelerinden yükle.
+            UygulamaModuServisi.BaslangicAyariniYukle(args);
 
             // Beklenmeyen hatalarda uygulamanın sessizce kapanması yerine
             // kullanıcıya anlaşılır bir mesaj göster ve hatayı günlüğe yaz.
